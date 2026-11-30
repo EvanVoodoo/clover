@@ -201,6 +201,12 @@
         1.0
       ],
       "ambientIntensity": 1.0,
+      "clearColor": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
       "spriteLayers": [
         {
           "id": 9,

@@ -8,6 +8,9 @@
 #include <core/components.hpp>
 #include <physics/sensor_component.hpp>
 #include <rendering/render_components.hpp>
+#include <physics/physics_components.hpp>
+#include <physics/world.hpp>
+#include <physics/world_helpers.hpp>
 
 namespace clvr
 {
@@ -629,6 +632,8 @@ namespace clvr
 
 		for (auto [doorEntity, door, doorTransform] : doorView.each())
 		{
+			SensorComponent& doorSensor = ecs->GetRegistry().get<SensorComponent>(doorEntity);
+			doorSensor.active = true;
 			// get child of door entity, which is the door tile entity
 			auto childView = ecs->GetRegistry().view<Transform>();
 			for (Entity child : doorTransform.children)
@@ -656,6 +661,68 @@ namespace clvr
 							s.SetTextureParams(ResourceManager::Directory::Assets, tileDb->TilesetPath(*doorTileDef));
 							s.subRect = sub;
 							s.uvRect = { ref.uv0.x, ref.uv0.y, ref.uv1.x - ref.uv0.x, ref.uv1.y - ref.uv0.y };
+						}
+
+						// Set the door's sensor component to allow the player to pass through, and set the door's collider to be passable
+						auto* doorCollider = ecs->GetRegistry().try_get<BoxCollider>(child);
+						if (doorCollider)
+						{
+							World& world = Engine.GetECS()->GetSystem<World>();
+							DisableBody(world, child);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	void DungeonRuntime::CloseDoors() 
+	{
+		auto ecs = Engine.GetECS();
+
+		auto tileDb = Engine.GetResourceManager()->Load<TileDatabase>(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "tiles/tiles.json").c_str());
+
+		auto doorView = ecs->GetRegistry().view<DoorComponent, Transform>();
+
+		for (auto [doorEntity, door, doorTransform] : doorView.each())
+		{
+			SensorComponent& doorSensor = ecs->GetRegistry().get<SensorComponent>(doorEntity);
+			doorSensor.active = false;
+			// get child of door entity, which is the door tile entity
+			auto childView = ecs->GetRegistry().view<Transform>();
+			for (Entity child : doorTransform.children)
+			{
+				if (ecs->GetRegistry().valid(child))
+				{
+					Transform& childTransform = ecs->GetRegistry().get<Transform>(child);
+					if (childTransform.parent == doorEntity)
+					{
+						// get the sprite component of the child entity
+						SpriteComponent* spriteComp = ecs->GetRegistry().try_get<SpriteComponent>(child);
+						if (spriteComp)
+						{
+							// set the sprite to the closed door tile
+							Sprite& s = spriteComp->sprite;
+							const TileDef* doorTileDef = tileDb->Get(door.closedTile);
+							const SpriteRef& ref = tileDb->GetSprite(*doorTileDef);
+							if (!ref.valid)
+								return;
+
+							XMFLOAT4 sub;
+							if (!tileDb->GetSubRect(*doorTileDef, sub))
+								return;
+
+							s.SetTextureParams(ResourceManager::Directory::Assets, tileDb->TilesetPath(*doorTileDef));
+							s.subRect = sub;
+							s.uvRect = { ref.uv0.x, ref.uv0.y, ref.uv1.x - ref.uv0.x, ref.uv1.y - ref.uv0.y };
+						}
+
+						// Set the door's sensor component to not allow the player to pass through, and set the door's collider to be solid
+						auto* doorCollider = ecs->GetRegistry().try_get<BoxCollider>(child);
+						if (doorCollider)
+						{
+							World& world = Engine.GetECS()->GetSystem<World>();
+							EnableBody(world, child);
 						}
 					}
 				}

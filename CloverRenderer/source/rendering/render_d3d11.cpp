@@ -709,15 +709,15 @@ void DirectX2D::Shutdown()
 
 void DirectX2D::BeginScene(float red, float green, float blue, float alpha)
 {
-	float color[4];
+	float clearColor[4];
 	// Setup the color to clear the buffer to.
-	color[0] = red;
-	color[1] = green;
-	color[2] = blue;
-	color[3] = alpha;
+	clearColor[0] = red;
+	clearColor[1] = green;
+	clearColor[2] = blue;
+	clearColor[3] = alpha;
 
 	m_framebuffer->Bind(m_deviceContext);
-	m_deviceContext->ClearRenderTargetView(m_framebuffer->GetRTV(), color);
+	m_deviceContext->ClearRenderTargetView(m_framebuffer->GetRTV(), clearColor);
 
 	m_spriteBatcher->BeginScene();
 }

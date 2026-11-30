@@ -569,6 +569,7 @@ namespace clvr
 
 	void RoomEditor::LayerPanel()
 	{
+		ImGui::SeparatorText("Layers");
 		// Visual layers, topmost first
 		for (int i = m_currentRoom.VisualLayerCount() - 1; i >= 0; --i)
 		{
@@ -652,13 +653,31 @@ namespace clvr
 
 	void RoomEditor::RoomProperties()
 	{
-		ImGui::SeparatorText("Room");
+		ImGui::SeparatorText("Room Properties");
+
+		ImGui::TextUnformatted("Type");
+		// choose between room types
+		if (ImGui::BeginCombo("##room_type", RoomTypeToString(m_currentRoom.type).c_str()))
+		{
+			for (int i = 0; i < static_cast<int>(RoomType::Count); ++i)
+			{
+				const RoomType type = static_cast<RoomType>(i);
+				if (ImGui::Selectable(RoomTypeToString(type).c_str(), type == m_currentRoom.type))
+				{
+					m_currentRoom.type = type;
+					m_dirty = true;
+				}
+			}
+			ImGui::EndCombo();
+		}
+
 		ImGui::TextUnformatted("Backdrop");
 		BackdropPicker();
 		ImGui::Checkbox("Show backdrop", &m_showBackdrop);
 		
-		// check box for doors
-		if (ImGui::CollapsingHeader("Doors", ImGuiTreeNodeFlags_DefaultOpen))
+		ImGui::SeparatorText("Door Settings");
+
+		if (ImGui::CollapsingHeader("Potential Doors", ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			for (int i = 0; i < 4; ++i)
 			{
@@ -685,7 +704,6 @@ namespace clvr
 		{
 			DoorPicker(m_currentRoom.lockedDoorTile, "##locked_door_tile");
 		}
-		ImGui::Separator();
 	}
 
 	void RoomEditor::DoorPicker(TileID& tileId, std::string label)

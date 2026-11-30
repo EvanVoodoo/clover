@@ -124,6 +124,7 @@ namespace clvr
 		void UpdateRoomEntity(Entity newRoomEntity);
 
 		void OpenDoors();
+		void CloseDoors();
 
 		void VisitRoom(CellCoord cell) { m_runtimeStates.At(cell.x, cell.y).isVisited = true; }
 		void ClearRoom(CellCoord cell) { m_runtimeStates.At(cell.x, cell.y).isCleared = true; m_runtimeStates.At(cell.x, cell.y).isDirty = true; }

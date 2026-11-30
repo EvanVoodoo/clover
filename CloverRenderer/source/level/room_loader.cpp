@@ -142,10 +142,19 @@ namespace clvr {
 	bool RoomLoader::AssignRandomRoom(DungeonCell& room)
 	{
 		std::vector<int> validRoomIds;
+		std::vector<int> fallbackRoomIds;
 
 		// First, filter the rooms based on the criteria
 		for (const auto& r : m_rooms) {
+			// collect fallback rooms separately; slight optimization to avoid checking for fallback rooms again
+			if (r.type == RoomType::Fallback) {
+				fallbackRoomIds.push_back(r.id);
+				continue;
+			}
+
 			if ((r.doors & room.connections) != room.connections) continue; // skip if the room doesn't have all required doors
+			if (r.type != room.type) continue;
+
 			// ... add any other criteria checks here if needed, like difficulty level, etc.
 
 			validRoomIds.push_back(r.id);
@@ -153,12 +162,20 @@ namespace clvr {
 
 		// Then, if there are valid rooms, select one at random using a seeded random number generator
 		if (validRoomIds.empty()) {
-			return false; // no valid rooms found
+			// Use a fallback room if no valid rooms are found
+			if (!fallbackRoomIds.empty()) {
+				std::uniform_int_distribution<int> dist(0, static_cast<int>(fallbackRoomIds.size()) - 1);
+				room.roomDataIndex = fallbackRoomIds[dist(LayoutRNG::m_rng)];
+				return true;
+			}
+			return false; // no fallback room found
 		}
-		std::uniform_int_distribution<int> dist(0, static_cast<int>(validRoomIds.size()) - 1);
-		room.roomDataIndex = validRoomIds[dist(LayoutRNG::m_rng)]; // assign a random index from the valid rooms
-
-		return true;
+		else {
+			// Use a seeded random number generator to select a room
+			std::uniform_int_distribution<int> dist(0, static_cast<int>(validRoomIds.size()) - 1);
+			room.roomDataIndex = validRoomIds[dist(LayoutRNG::m_rng)];
+			return true;
+		}
 	}
 
 	void RoomLoader::SpawnDoor(Entity root, XMFLOAT2 halfExtents, DoorType door, const RoomData& roomData)
@@ -174,14 +191,25 @@ namespace clvr {
 
 		DoorComponent& doorComp = ecs->CreateComponent<DoorComponent>(doorEntity);
 
+		// TODO: Determine if the door should be locked or unlocked based on the room's runtime state. For now, default to unlocked.
+		bool closed = true;
+
+		if (closed)
+		{
+			// The wall segments overlap the 2-tile gap, leaving about 1.15 tiles open,
+			// so make the blocker slightly wider than the sensor to seal it.
+			const bool horizontal = (door == DoorType::North || door == DoorType::South);
+			const float along = halfExtents.x * 1.2f;
+			SpawnDoorBlocker(doorEntity, horizontal ? XMFLOAT2{ along, CLVR_TILE_SIZE * 0.75f } : XMFLOAT2{ CLVR_TILE_SIZE * 0.75f, along });
+		}
+
 		std::shared_ptr<TileDatabase> tileDb = Engine.GetResourceManager()->Load<TileDatabase>(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "tiles/tiles.json").c_str());
 
 		doorComp.closedTile = roomData.closedDoorTile;
 		doorComp.openTile = roomData.openDoorTile;
 		doorComp.lockedTile = roomData.lockedDoorTile;
 
-		// TODO: Check runtimestare of the room to determine if the door should be open or closed. For now, default to closed.
-		TileID doorTileId = doorComp.closedTile; // default to closed door tile
+		TileID doorTileId = closed ? doorComp.closedTile : doorComp.openTile;
 
 		const TileDef* doorTileDef = tileDb->Get(doorTileId);
 
@@ -254,6 +282,21 @@ namespace clvr {
 			default:
 				break;
 		}
+	}
+
+	Entity RoomLoader::SpawnDoorBlocker(Entity door, XMFLOAT2 halfExtents)
+	{
+		auto& ecs = Engine.GetECSRef();
+		Entity blocker = ecs.CreateEntity();
+
+		auto& t = ecs.CreateComponent<Transform>(blocker);
+		t.SetParent(door, blocker);
+		t.position = { 0.0f, 0.0f };   // centred on the door, follows its transform
+		t.name = "DoorBlocker";
+
+		CreateBoxCollider(Engine.GetECS()->GetSystem<World>(), blocker,
+						  halfExtents.x, halfExtents.y, CollisionFilters::CC::Wall);
+		return blocker;
 	}
 
 	bool RoomLoader::SpawnTile(const TileDef& tileDef, std::shared_ptr<TileDatabase> tileDb, Entity roomTransform,
@@ -380,59 +423,21 @@ namespace clvr {
 		bool isCleared = dungeonRuntime.IsRoomCleared(cellCoord);
 
 		// check bit flags in room.doors to determine which doors exist and spawn triggers accordingly
-		if (cell.connections & static_cast<std::uint8_t>(DoorType::North))
+		for (DoorType d : { DoorType::North, DoorType::East, DoorType::South, DoorType::West })
 		{
-			// spawn north door trigger
-			// TODO: spawn the door sprite attached to the door trigger
-			// door texture needs to spawn, determined by the connecting room's texture
-			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, DoorType::North);
-			TileID doorTileId;
-			
-			if (isCleared)
-				doorTileId = nextRoom.openDoorTile; // if the room is cleared, use the open door tile
-			else
-				doorTileId = nextRoom.closedDoorTile; // default to closed door tile
+			if (!(cell.connections & static_cast<std::uint8_t>(d)))
+				continue;
 
-			SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::North, nextRoom);
-		}
-		if (cell.connections & static_cast<std::uint8_t>(DoorType::East))
-		{
-			// spawn east door trigger
-			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, DoorType::East);
-			TileID doorTileId = nextRoom.closedDoorTile; // default to closed door tile
-			
-			if (isCleared)
-				doorTileId = nextRoom.openDoorTile; // if the room is cleared, use the open door tile
+			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, d);
+			// if current room is normal, spawn next room's door; if current room is special, spawn current room's door
+			if (cell.type == RoomType::Normal)
+			{
+				SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, d, nextRoom);
+			}
 			else
-				doorTileId = nextRoom.closedDoorTile; // default to closed door tile
-
-			SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::East, nextRoom);
-		}
-		if (cell.connections & static_cast<std::uint8_t>(DoorType::South))
-		{
-			// spawn south door trigger
-			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, DoorType::South);
-			TileID doorTileId = nextRoom.closedDoorTile; // default to closed door tile
-			
-			if (isCleared)
-				doorTileId = nextRoom.openDoorTile; // if the room is cleared, use the open door tile
-			else
-				doorTileId = nextRoom.closedDoorTile; // default to closed door tile
-
-			SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::South, nextRoom);
-		}
-		if (cell.connections & static_cast<std::uint8_t>(DoorType::West))
-		{
-			// spawn west door trigger
-			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, DoorType::West);
-			TileID doorTileId = nextRoom.closedDoorTile; // default to closed door tile
-			
-			if (isCleared)
-				doorTileId = nextRoom.openDoorTile; // if the room is cleared, use the open door tile
-			else
-				doorTileId = nextRoom.closedDoorTile; // default to closed door tile
-
-			SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::West, nextRoom);
+			{
+				SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, d, room);
+			}
 		}
 
 		result = root;

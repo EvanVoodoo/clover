@@ -83,7 +83,7 @@ void Renderer::Update(float dt)
 
 void clvr::Renderer::Render()
 {
-	m_DX2D->BeginScene(1.0f, 1.0f, 1.0f, 0.0f);
+	m_DX2D->BeginScene(m_clearColor.x, m_clearColor.y, m_clearColor.z, m_clearColor.w);
 
 	UpdateLights();
 
@@ -312,6 +312,8 @@ void Renderer::Inspect(float dt)
 		UpdateLights();
 	}
 
+	ImGui::ColorEdit4("Clear Color", reinterpret_cast<float*>(&m_clearColor));
+
 	ImGui::Separator();
 
 	if (ImGui::CollapsingHeader("Debug Settings")) {
@@ -433,6 +435,7 @@ json Renderer::Save()
 	}
 	j["ambientColor"] = { m_ambientColor.x, m_ambientColor.y, m_ambientColor.z };
 	j["ambientIntensity"] = m_ambientIntensity;
+	j["clearColor"] = { m_clearColor.x, m_clearColor.y, m_clearColor.z, m_clearColor.w };
 	return j;
 }
 
@@ -463,7 +466,17 @@ void Renderer::Load(const json& j)
 	{
 		m_ambientIntensity = j["ambientIntensity"];
 	}
-
+	if (j.contains("clearColor"))
+	{
+		auto clearColorArray = j["clearColor"];
+		if (clearColorArray.is_array() && clearColorArray.size() == 4)
+		{
+			m_clearColor.x = clearColorArray[0];
+			m_clearColor.y = clearColorArray[1];
+			m_clearColor.z = clearColorArray[2];
+			m_clearColor.w = clearColorArray[3];
+		}
+	}
 	// Give entities their sprite layers after loading, since the layers are now created
 	auto& registry = Engine.GetECS()->GetRegistry();
 	auto view = registry.view<SpriteComponent>();

@@ -32,6 +32,7 @@ namespace clvr {
 		bool AssignRandomRoom(DungeonCell& room);
 
 		void SpawnDoor(Entity root, XMFLOAT2 halfExtents, DoorType door, const RoomData& roomData);
+		Entity SpawnDoorBlocker(Entity door, XMFLOAT2 halfExtents);
 		bool SpawnTile(const TileDef& tileDef, std::shared_ptr<TileDatabase> tileDb, Entity roomTransform, XMFLOAT2 localPos, float rotation, float tileSize, unsigned int spriteLayerId);
 
 		Entity SpawnRoom(const std::filesystem::path& path, const DungeonCell cell, const CellCoord cellCoord, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb, XMFLOAT2 worldPos, float tileSize, unsigned int baseLayerId);

@@ -40,7 +40,25 @@ namespace clvr
 		SuperSecret = 5,
 		Curse = 6,
 		Vault = 7,
+		Fallback = 8, // used for rooms that don't have a specific type assigned
+		Count
 	};
+
+	inline std::string RoomTypeToString(RoomType type)
+	{
+		switch (type)
+		{
+			case RoomType::Normal: return "Normal";
+			case RoomType::Spawn: return "Spawn";
+			case RoomType::Boss: return "Boss";
+			case RoomType::Treasure: return "Treasure";
+			case RoomType::Shop: return "Shop";
+			case RoomType::SuperSecret: return "Super Secret";
+			case RoomType::Curse: return "Curse";
+			case RoomType::Vault: return "Vault";
+			default: return "Unknown";
+		}
+	}
 
 	namespace RoomUtils
 	{

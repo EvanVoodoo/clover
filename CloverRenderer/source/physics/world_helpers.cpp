@@ -12,8 +12,15 @@ namespace clvr
 		auto ecs = Engine.GetECS();
 		auto& reg = ecs->GetRegistry();
 
-		auto& rb = ecs->CreateComponent<RigidBody>(entity);
-		rb.bodyType = b2_staticBody; //
+		// if rigidbody doesn't exist, create it
+		RigidBody* rb = nullptr;
+
+		rb = reg.try_get<RigidBody>(entity);
+
+		if (!rb) {
+			rb = &ecs->CreateComponent<RigidBody>(entity);
+			rb->bodyType = b2_staticBody; // Default to static body
+		}
 
 		auto& box = ecs->CreateComponent<BoxCollider>(entity);
 		box.halfExtents = b2Vec2(x, y); // Default half extents
@@ -39,8 +46,15 @@ namespace clvr
 		auto ecs = Engine.GetECS();
 		auto& reg = ecs->GetRegistry();
 
-		auto& rb = ecs->CreateComponent<RigidBody>(entity);
-		rb.bodyType = b2_staticBody;
+		// if rigidbody doesn't exist, create it
+		RigidBody* rb = nullptr;
+
+		rb = reg.try_get<RigidBody>(entity);
+
+		if (!rb) {
+			rb = &ecs->CreateComponent<RigidBody>(entity);
+			rb->bodyType = b2_staticBody; // Default to static body
+		}
 
 		auto& circle = ecs->CreateComponent<CircleCollider>(entity);
 		circle.radius = radius; // Default half extents
@@ -66,8 +80,15 @@ namespace clvr
 		auto ecs = Engine.GetECS();
 		auto& reg = ecs->GetRegistry();
 
-		auto& rb = ecs->CreateComponent<RigidBody>(entity);
-		rb.bodyType = b2_staticBody; // Sensors are usually static
+		// if rigidbody doesn't exist, create it
+		RigidBody* rb = nullptr;
+
+		rb = reg.try_get<RigidBody>(entity);
+
+		if (!rb) {
+			rb = &ecs->CreateComponent<RigidBody>(entity);
+			rb->bodyType = b2_staticBody; // Default to static body
+		}
 		
 		auto& box = ecs->CreateComponent<BoxCollider>(entity);
 		box.halfExtents = b2Vec2(x, y); // Default half extents
@@ -95,8 +116,15 @@ namespace clvr
 		auto ecs = Engine.GetECS();
 		auto& reg = ecs->GetRegistry();
 
-		auto& rb = ecs->CreateComponent<RigidBody>(entity);
-		rb.bodyType = b2_staticBody; // Sensors are usually static
+		// if rigidbody doesn't exist, create it
+		RigidBody* rb = nullptr;
+
+		rb = reg.try_get<RigidBody>(entity);
+
+		if (!rb) {
+			rb = &ecs->CreateComponent<RigidBody>(entity);
+			rb->bodyType = b2_staticBody; // Default to static body
+		}
 
 		auto& circle = ecs->CreateComponent<CircleCollider>(entity);
 		circle.radius = radius; // Default half extents
@@ -117,5 +145,29 @@ namespace clvr
 		world.CreateShape(circle.material, true, circleShapeDef);
 
 		return ecs->CreateComponent<SensorComponent>(entity);
+	}
+	void EnableBody(World& world, Entity entity)
+	{
+		auto ecs = Engine.GetECS();
+		auto& reg = ecs->GetRegistry();
+		if (auto* rb = reg.try_get<RigidBody>(entity))
+		{
+			if (b2Body_IsValid(rb->bodyId))
+			{
+				b2Body_Enable(rb->bodyId);
+			}
+		}
+	}
+	void DisableBody(World& world, Entity entity)
+	{
+		auto ecs = Engine.GetECS();
+		auto& reg = ecs->GetRegistry();
+		if (auto* rb = reg.try_get<RigidBody>(entity))
+		{
+			if (b2Body_IsValid(rb->bodyId))
+			{
+				b2Body_Disable(rb->bodyId);
+			}
+		}
 	}
 }

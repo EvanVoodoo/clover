@@ -97,5 +97,7 @@ namespace clvr
 
 		float m_ambientIntensity = 1.0f;
 		XMFLOAT3 m_ambientColor = { 1.0f, 1.0f, 1.0f };
+
+		XMFLOAT4 m_clearColor = { 0.0f, 0.0f, 0.0f, 0.0f };
 	};
 }

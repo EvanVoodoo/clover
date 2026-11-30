@@ -233,6 +233,32 @@
         "tileset": 1
       },
       "id": 18
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Tile 19",
+        "spriteCol": 14,
+        "spriteRow": 8,
+        "tileset": 1
+      },
+      "id": 19
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Tile 20",
+        "spriteCol": 35,
+        "spriteRow": 9,
+        "tileset": 1
+      },
+      "id": 20
     }
   ],
   "tilesets": [
