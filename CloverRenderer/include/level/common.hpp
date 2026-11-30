@@ -6,6 +6,7 @@
 #define CLVR_ROOM_WIDTH 13
 #define CLVR_ROOM_HEIGHT 7
 #define CLVR_TILE_SIZE 128
+#define CLVR_BASE_LAYER 99
 #define CLVR_MAX_VISUAL_LAYERS 4
 
 #define CLVR_WALL_THICKNESS 1
@@ -130,9 +131,19 @@ namespace clvr
 
 	using DoorFlags = std::uint8_t; // bitmask of DoorType
 
+	enum class DoorState
+	{
+		Closed,
+		Open,
+		Locked
+	};
+
 	struct DoorComponent
 	{
 		DoorType type;
-		bool isOpen = false;
+		DoorState state = DoorState::Closed;
+		TileID closedTile = 0;
+		TileID openTile = 0;
+		TileID lockedTile = 0;
 	};
 }

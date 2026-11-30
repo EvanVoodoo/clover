@@ -22,6 +22,10 @@ namespace clvr
 		RoomType type = RoomType::Normal;
 		DoorFlags doors = static_cast<std::uint8_t>(DoorType::ALL);
 
+		TileID closedDoorTile = 0;
+		TileID openDoorTile = 0;
+		TileID lockedDoorTile = 0;
+
 		int difficulty = 1;
 		int weight = 1;
 

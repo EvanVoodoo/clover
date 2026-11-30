@@ -7,6 +7,7 @@
 #include <cmath>
 #include <core/components.hpp>
 #include <physics/sensor_component.hpp>
+#include <rendering/render_components.hpp>
 
 namespace clvr
 {
@@ -237,7 +238,7 @@ namespace clvr
 
 	bool DungeonGenerator::Generate()
 	{
-		constexpr int kMaxAttempts = 100;
+		constexpr int kMaxAttempts = 9999;
 		bool success = false;
 		for (int attempt = 0; attempt < kMaxAttempts; ++attempt)
 		{
@@ -469,13 +470,29 @@ namespace clvr
 	DungeonRuntime::DungeonRuntime()
 	{
 		m_runtimeStates = Grid<RuntimeState>(CLVR_DUNGEON_WIDTH, CLVR_DUNGEON_HEIGHT);
+		m_currentRoomEntity = entt::null;
 		title = "Dungeon Runtime System";
 		// should be after the DungeonGenerator in terms of proority, so that the generator can set up the dungeon before we try to run it
 		priority = 19;
 	}
 
 	void DungeonRuntime::Update(float dt)
-	{}
+	{
+		m_roomTimer += dt;
+		RuntimeState& currentRoomState = m_runtimeStates.At(m_currentRoom.x, m_currentRoom.y);
+		if (currentRoomState.isDirty)
+		{
+			currentRoomState.isDirty = false;
+			
+			// Change the door tiles of the current room to open doors if the room is cleared
+			OpenDoors();
+		}
+		// TEST: wait 5 seconds, update current room to cleared
+		if (m_roomTimer > 5.f)
+		{
+			ClearRoom(m_currentRoom);
+		}
+	}
 
 	void DungeonRuntime::OnPlayStart()
 	{
@@ -496,12 +513,12 @@ namespace clvr
 		const DungeonCell& spawnRoom = dungeon->GetRoomGrid().At(spawnCell.x, spawnCell.y);
 		const auto& selectedRoom = rooms[spawnRoom.roomDataIndex];
 		m_currentRoomEntity = roomLoader.SpawnRoom(
-			selectedRoom, spawnRoom.connections,
+			selectedRoom, spawnRoom, spawnCell,
 			Engine.GetResourceManager()->Load<TileDatabase>(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "tiles/tiles.json").c_str()),
 			Engine.GetResourceManager()->Load<BackdropDatabase>(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "backdrops/backdrops.json").c_str()),
 			RoomUtils::GetRoomCenter(spawnCell),
 			static_cast<float>(CLVR_TILE_SIZE),
-			99);
+			CLVR_BASE_LAYER);
 
 		if (m_currentRoomEntity == entt::null)
 		{
@@ -515,6 +532,23 @@ namespace clvr
 		}
 
 		UpdateRoomEntity(m_currentRoomEntity);
+
+		// Set spawn room runtime state to visited
+		VisitRoom(spawnCell);
+		ClearRoom(spawnCell);
+	}
+
+	const RoomData DungeonRuntime::GetNextRoomData(CellCoord cell, DoorType doorDir) {
+		auto ecs = Engine.GetECS();
+		auto dungeon = ecs->GetSystem<DungeonGenerator>().GetDungeon();
+		auto& roomLoader = ecs->GetSystem<RoomLoader>();
+
+		CellCoord direction = DoorDirectionToCellOffset(doorDir);
+		CellCoord nextCell = cell + direction;
+
+		const auto rooms = roomLoader.GetRooms();
+		const DungeonCell& nextRoom = dungeon->GetRoomGrid().At(nextCell.x, nextCell.y);
+		return rooms[nextRoom.roomDataIndex];
 	}
 
 	void DungeonRuntime::MoveToRoom(CellCoord cell, DoorType doorDir, Entity player)
@@ -530,12 +564,12 @@ namespace clvr
 		const DungeonCell& nextRoom = dungeon->GetRoomGrid().At(nextCell.x, nextCell.y);
 		const auto& selectedRoom = rooms[nextRoom.roomDataIndex];
 		Entity roomEntity = roomLoader.SpawnRoom(
-			selectedRoom, nextRoom.connections,
+			selectedRoom, nextRoom, nextCell,
 			Engine.GetResourceManager()->Load<TileDatabase>(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "tiles/tiles.json").c_str()),
 			Engine.GetResourceManager()->Load<BackdropDatabase>(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "backdrops/backdrops.json").c_str()),
 			RoomUtils::GetRoomCenter(nextCell),
 			static_cast<float>(CLVR_TILE_SIZE),
-			99);
+			CLVR_BASE_LAYER);
 
 		auto doorView = ecs->GetRegistry().view<DoorComponent, Transform>();
 		// check if room entity is parent of door entity
@@ -568,6 +602,9 @@ namespace clvr
 			return;
 		}
 		m_currentRoom = nextCell;
+		m_roomTimer = 0.f;
+		m_runtimeStates.At(m_currentRoom.x, m_currentRoom.y).isDirty = false;
+		VisitRoom(nextCell);
 	}
 
 	void DungeonRuntime::UpdateRoomEntity(Entity newRoomEntity)
@@ -579,6 +616,50 @@ namespace clvr
 		for (auto [e, c, t] : Engine.GetECS()->GetRegistry().view<CameraComponent, Transform>().each())
 		{
 			c.followEntity = m_currentRoomEntity;
+		}
+	}
+
+	void DungeonRuntime::OpenDoors()
+	{
+		auto ecs = Engine.GetECS();
+
+		auto tileDb = Engine.GetResourceManager()->Load<TileDatabase>(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "tiles/tiles.json").c_str());
+
+		auto doorView = ecs->GetRegistry().view<DoorComponent, Transform>();
+
+		for (auto [doorEntity, door, doorTransform] : doorView.each())
+		{
+			// get child of door entity, which is the door tile entity
+			auto childView = ecs->GetRegistry().view<Transform>();
+			for (Entity child : doorTransform.children)
+			{
+				if (ecs->GetRegistry().valid(child))
+				{
+					Transform& childTransform = ecs->GetRegistry().get<Transform>(child);
+					if (childTransform.parent == doorEntity)
+					{
+						// get the sprite component of the child entity
+						SpriteComponent* spriteComp = ecs->GetRegistry().try_get<SpriteComponent>(child);
+						if (spriteComp)
+						{
+							// set the sprite to the open door tile
+							Sprite& s = spriteComp->sprite;
+							const TileDef* doorTileDef = tileDb->Get(door.openTile);
+							const SpriteRef& ref = tileDb->GetSprite(*doorTileDef);
+							if (!ref.valid)
+								return;
+
+							XMFLOAT4 sub;
+							if (!tileDb->GetSubRect(*doorTileDef, sub))
+								return;
+
+							s.SetTextureParams(ResourceManager::Directory::Assets, tileDb->TilesetPath(*doorTileDef));
+							s.subRect = sub;
+							s.uvRect = { ref.uv0.x, ref.uv0.y, ref.uv1.x - ref.uv0.x, ref.uv1.y - ref.uv0.y };
+						}
+					}
+				}
+			}
 		}
 	}
 

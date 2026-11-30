@@ -31,11 +31,11 @@ namespace clvr {
 		std::vector<RoomData> ReloadAllRooms();
 		bool AssignRandomRoom(DungeonCell& room);
 
-		void SpawnDoorTrigger(Entity root, XMFLOAT2 halfExtents, DoorType door);
-		bool SpawnTile(const TileDef& tileDef, std::shared_ptr<TileDatabase> tileDb, Entity roomTransform, XMFLOAT2 localPos, float tileSize, unsigned int spriteLayerId);
+		void SpawnDoor(Entity root, XMFLOAT2 halfExtents, DoorType door, const RoomData& roomData);
+		bool SpawnTile(const TileDef& tileDef, std::shared_ptr<TileDatabase> tileDb, Entity roomTransform, XMFLOAT2 localPos, float rotation, float tileSize, unsigned int spriteLayerId);
 
-		Entity SpawnRoom(const std::filesystem::path& path, const DoorFlags doors, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb, XMFLOAT2 worldPos, float tileSize, unsigned int baseLayerId);
-		Entity SpawnRoom(const RoomData& room, const DoorFlags doors, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb, XMFLOAT2 worldPos, float tileSize, unsigned int baseLayerId);
+		Entity SpawnRoom(const std::filesystem::path& path, const DungeonCell cell, const CellCoord cellCoord, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb, XMFLOAT2 worldPos, float tileSize, unsigned int baseLayerId);
+		Entity SpawnRoom(const RoomData& room, const DungeonCell cell, const CellCoord cellCoord, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb, XMFLOAT2 worldPos, float tileSize, unsigned int baseLayerId);
 		Entity SpawnWall(Entity root, XMFLOAT2 center, XMFLOAT2 halfExtents);
 		void SpawnWalls(Entity root, float left, float right, float top, float bottom, float thickness, DoorFlags doors, float doorWidth);
 		void SpawnWallSide(Entity root, bool horizontal, float fixed, float from, float to, float halfThickness, bool hasDoor, float doorWidth);

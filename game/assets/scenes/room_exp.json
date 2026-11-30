@@ -16,9 +16,9 @@
         },
         "offset": [
           0.0,
-          0.0
+          -45.0
         ],
-        "radius": 71.0
+        "radius": 30.0
       },
       "Health Component": {
         "alive": true,
@@ -187,7 +187,7 @@
     "Game State System": null,
     "GameSystem": null,
     "Physics World": {
-      "debugDraw": true,
+      "debugDraw": false,
       "gravity": [
         0.0,
         0.0

@@ -102,6 +102,7 @@ namespace clvr
 	{
 		bool isVisited = false;
 		bool isCleared = false;
+		bool isDirty = false; // if the room has changed since last update
 	};
 
 	class DungeonRuntime : public System
@@ -111,6 +112,7 @@ namespace clvr
 		~DungeonRuntime() = default;
 		void Update(float dt) override;
 		void OnPlayStart() override;
+		const RoomData GetNextRoomData(CellCoord cell, DoorType doorDir);
 		void OnPlayStop() override;
 		RunMode GetRunMode() const { return RunMode::Playing; }
 
@@ -121,11 +123,21 @@ namespace clvr
 		void MoveToRoom(CellCoord newRoom, DoorType doorDir, Entity player = entt::null);
 		void UpdateRoomEntity(Entity newRoomEntity);
 
+		void OpenDoors();
+
+		void VisitRoom(CellCoord cell) { m_runtimeStates.At(cell.x, cell.y).isVisited = true; }
+		void ClearRoom(CellCoord cell) { m_runtimeStates.At(cell.x, cell.y).isCleared = true; m_runtimeStates.At(cell.x, cell.y).isDirty = true; }
+
+		bool IsRoomVisited(CellCoord cell) const { return m_runtimeStates.At(cell.x, cell.y).isVisited; }
+		bool IsRoomCleared(CellCoord cell) const { return m_runtimeStates.At(cell.x, cell.y).isCleared; }
+
 	private:
 		CellCoord m_currentRoom;
 		Entity m_currentRoomEntity;
 
 		TransitionState m_transitionState = TransitionState::Idle;
 		Grid<RuntimeState> m_runtimeStates;
+
+		float m_roomTimer = 0.f;
 	};
 }

@@ -1,5 +1,6 @@
 {
   "backdropId": 1,
+  "closedDoorTile": 12,
   "difficulty": 1,
   "doors": 15,
   "gameplayLayer": [
@@ -111,6 +112,8 @@
   ],
   "height": 7,
   "id": -1,
+  "lockedDoorTile": 14,
+  "openDoorTile": 13,
   "spawnLayer": [
     [
       0,
@@ -273,9 +276,9 @@
         0,
         0,
         0,
-        11,
-        11,
-        11,
+        0,
+        0,
+        0,
         0,
         0,
         0,

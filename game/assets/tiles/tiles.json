@@ -142,6 +142,97 @@
         "tileset": 1
       },
       "id": 11
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Tile 12",
+        "spriteCol": 33,
+        "spriteRow": 0,
+        "tileset": 1
+      },
+      "id": 12
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Tile 13",
+        "spriteCol": 37,
+        "spriteRow": 1,
+        "tileset": 1
+      },
+      "id": 13
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Tile 14",
+        "spriteCol": 35,
+        "spriteRow": 0,
+        "tileset": 1
+      },
+      "id": 14
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Framed_Door",
+        "spriteCol": 39,
+        "spriteRow": 2,
+        "tileset": 1
+      },
+      "id": 15
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Open_Framed_Door",
+        "spriteCol": 32,
+        "spriteRow": 4,
+        "tileset": 1
+      },
+      "id": 16
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Locked_Framed_Door",
+        "spriteCol": 39,
+        "spriteRow": 0,
+        "tileset": 1
+      },
+      "id": 17
+    },
+    {
+      "definition": {
+        "blocksMovement": true,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "name": "Logs",
+        "spriteCol": 53,
+        "spriteRow": 22,
+        "tileset": 1
+      },
+      "id": 18
     }
   ],
   "tilesets": [

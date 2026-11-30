@@ -85,6 +85,9 @@ namespace clvr
 		j["height"] = room.height;
 		j["type"] = static_cast<int>(room.type);
 		j["doors"] = static_cast<int>(room.doors);
+		j["closedDoorTile"] = room.closedDoorTile; 
+		j["openDoorTile"] = room.openDoorTile;
+		j["lockedDoorTile"] = room.lockedDoorTile;
 		j["difficulty"] = room.difficulty;
 		j["weight"] = room.weight;
 
@@ -144,6 +147,10 @@ namespace clvr
 				return false;
 			}
 			room.doors = static_cast<DoorFlags>(doors);
+
+			room.closedDoorTile = static_cast<TileID>(j.value("closedDoorTile", 0));
+			room.openDoorTile = static_cast<TileID>(j.value("openDoorTile", 0));
+			room.lockedDoorTile = static_cast<TileID>(j.value("lockedDoorTile", 0));
 
 			// Visual layers
 			const json& visual = j.at("visualLayers");

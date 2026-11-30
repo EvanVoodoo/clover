@@ -161,7 +161,7 @@ namespace clvr {
 		return true;
 	}
 
-	void RoomLoader::SpawnDoorTrigger(Entity root, XMFLOAT2 halfExtents, DoorType door)
+	void RoomLoader::SpawnDoor(Entity root, XMFLOAT2 halfExtents, DoorType door, const RoomData& roomData)
 	{
 		auto ecs = Engine.GetECS();
 		Entity doorEntity = ecs->CreateEntity();
@@ -174,22 +174,81 @@ namespace clvr {
 
 		DoorComponent& doorComp = ecs->CreateComponent<DoorComponent>(doorEntity);
 
+		std::shared_ptr<TileDatabase> tileDb = Engine.GetResourceManager()->Load<TileDatabase>(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "tiles/tiles.json").c_str());
+
+		doorComp.closedTile = roomData.closedDoorTile;
+		doorComp.openTile = roomData.openDoorTile;
+		doorComp.lockedTile = roomData.lockedDoorTile;
+
+		// TODO: Check runtimestare of the room to determine if the door should be open or closed. For now, default to closed.
+		TileID doorTileId = doorComp.closedTile; // default to closed door tile
+
+		const TileDef* doorTileDef = tileDb->Get(doorTileId);
+
+		const SpriteRef ref = tileDb->GetSprite(*doorTileDef);
+		if (!ref.valid)
+			return;
+
+		XMFLOAT4 sub;
+		if (!tileDb->GetSubRect(*doorTileDef, sub))
+			return;
+			
+		Entity doorSpriteEntity = ecs->CreateEntity();
+
+		auto& spriteComp = ecs->CreateComponent<SpriteComponent>(doorSpriteEntity);
+		Sprite& s = spriteComp.sprite;
+		s.position = { 0.0f, 0.0f };
+		s.size = { CLVR_TILE_SIZE, CLVR_TILE_SIZE };
+		s.color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		s.SetTextureParams(ResourceManager::Directory::Assets, tileDb->TilesetPath(*doorTileDef));
+		s.subRect = sub;
+		s.uvRect = { ref.uv0.x, ref.uv0.y, ref.uv1.x - ref.uv0.x, ref.uv1.y - ref.uv0.y };
+		s.pivot = { 0.5f, 0.5f };
+		s.rotation = 0.0f;
+		s.isOccluder = false;
+
+		auto& spriteTransform = ecs->CreateComponent<Transform>(doorSpriteEntity);
+		spriteTransform.SetParent(doorEntity, doorSpriteEntity);
+
+		auto& renderer = Engine.GetECS()->GetSystem<Renderer>();
+		s.layer = renderer.FindOrCreateSpriteLayer(CLVR_BASE_LAYER - 1);
+
 		switch (door)
 		{
 			case DoorType::North:
+				doorTransform.name = "Door_North";
 				doorTransform.position = { 0.0f, (-RoomUtils::PitchY() - CLVR_TILE_SIZE * 0.5f) * 0.5f };
+
+				spriteTransform.name = "DoorSprite";
+				spriteTransform.position = { 0.0f, CLVR_TILE_SIZE * 0.75f };
+				spriteTransform.rotation = XMConvertToRadians(180.0f);
 				doorComp.type = DoorType::North;
 				break;
 			case DoorType::East:
+				doorTransform.name = "Door_East";
 				doorTransform.position = { (RoomUtils::PitchX() + CLVR_TILE_SIZE * 0.5f) * 0.5f, 0.0f };
+
+				spriteTransform.name = "DoorSprite";
+				spriteTransform.position = { -CLVR_TILE_SIZE * 0.75f, 0.0f };
+				spriteTransform.rotation = XMConvertToRadians(-90.0f);
 				doorComp.type = DoorType::East;
 				break;
 			case DoorType::South:
+				doorTransform.name = "Door_South";
 				doorTransform.position = { 0.0f, (RoomUtils::PitchY() + CLVR_TILE_SIZE * 0.5f) * 0.5f };
+
+				spriteTransform.name = "DoorSprite";
+				spriteTransform.position = { 0.0f, -CLVR_TILE_SIZE * 0.75f };
+				spriteTransform.rotation = XMConvertToRadians(0.0f);
 				doorComp.type = DoorType::South;
 				break;
 			case DoorType::West:
+				doorTransform.name = "Door_West";
 				doorTransform.position = { (-RoomUtils::PitchX() - CLVR_TILE_SIZE * 0.5f) * 0.5f, 0.0f };
+
+				spriteTransform.name = "DoorSprite";
+				spriteTransform.position = { CLVR_TILE_SIZE * 0.75f, 0.0f };
+				spriteTransform.rotation = XMConvertToRadians(90.0f);
 				doorComp.type = DoorType::West;
 				break;
 			default:
@@ -198,7 +257,7 @@ namespace clvr {
 	}
 
 	bool RoomLoader::SpawnTile(const TileDef& tileDef, std::shared_ptr<TileDatabase> tileDb, Entity roomTransform,
-							   XMFLOAT2 localPos, float tileSize, unsigned int spriteLayerId)
+							   XMFLOAT2 localPos, float rotation, float tileSize, unsigned int spriteLayerId)
 	{
 		// Resolve the sprite first, so a bad tile doesn't leave an orphan entity behind
 		const SpriteRef ref = tileDb->GetSprite(tileDef);
@@ -215,6 +274,8 @@ namespace clvr {
 		auto& transform = ecs.CreateComponent<Transform>(tileEntity);
 		transform.SetParent(roomTransform, tileEntity);
 		transform.position = localPos;
+		transform.rotation = XMConvertToRadians(rotation);
+		transform.name = "Tile_" + tileDef.name;
 
 		auto& spriteComp = ecs.CreateComponent<SpriteComponent>(tileEntity);
 		Sprite& s = spriteComp.sprite;
@@ -245,7 +306,7 @@ namespace clvr {
 		return true;
 	}
 
-	Entity RoomLoader::SpawnRoom(const std::filesystem::path& path, const DoorFlags doors, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb,
+	Entity RoomLoader::SpawnRoom(const std::filesystem::path& path, const DungeonCell cell, const CellCoord cellCoord, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb,
 							   XMFLOAT2 worldPos, float tileSize, unsigned int baseLayerId)
 	{
 		RoomData room;
@@ -255,10 +316,10 @@ namespace clvr {
 			std::cerr << "Failed to load room: " << error << '\n';
 			return entt::null;
 		}
-		return SpawnRoom(room, doors, tileDb, backdropDb, worldPos, tileSize, baseLayerId);
+		return SpawnRoom(room, cell, cellCoord, tileDb, backdropDb, worldPos, tileSize, baseLayerId);
 	}
 
-	Entity RoomLoader::SpawnRoom(const RoomData& room, const DoorFlags doors, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb,
+	Entity RoomLoader::SpawnRoom(const RoomData& room, const DungeonCell cell, const CellCoord cellCoord, std::shared_ptr<TileDatabase> tileDb, std::shared_ptr<BackdropDatabase> backdropDb,
 								   XMFLOAT2 worldPos, float tileSize, unsigned int baseLayerId)
 	{
 		Entity result = entt::null;
@@ -266,6 +327,7 @@ namespace clvr {
 		Entity root = ecs.CreateEntity();
 		auto& rootTransform = ecs.CreateComponent<Transform>(root);
 		rootTransform.position = worldPos;
+		rootTransform.name = "RoomRoot_" + std::to_string(cellCoord.x) + "_" + std::to_string(cellCoord.y);
 		ecs.CreateComponent<RoomTag>(root);
 
 		SpawnBackdrop(room, backdropDb, root, tileSize, baseLayerId);
@@ -292,8 +354,9 @@ namespace clvr {
 
 					// Row 0 is the top of the file, so flip y if your world is y-up
 					const XMFLOAT2 localPos{ (x - halfW - 0.5f) * tileSize, (halfH - y + 0.5f) * tileSize };
+					const float rotation = 0.0f; // or get from tileDef if it has a rotation property
 
-					if (!SpawnTile(*def, tileDb, root, localPos, tileSize,
+					if (!SpawnTile(*def, tileDb, root, localPos, rotation, tileSize,
 								   baseLayerId - 1 - static_cast<unsigned int>(layerIdx)))
 					{
 						return result;
@@ -311,28 +374,65 @@ namespace clvr {
 		const BackdropDef* bd = backdropDb ? backdropDb->Get(room.backdropId) : nullptr;
 		const float thickness = (bd ? bd->wallThickness : 1) * tileSize;
 
-		SpawnWalls(root, left, right, top, bottom, thickness, doors, 2.0f * tileSize);
+		SpawnWalls(root, left, right, top, bottom, thickness, cell.connections, 2.0f * tileSize);
+
+		auto& dungeonRuntime = Engine.GetECS()->GetSystem<DungeonRuntime>();
+		bool isCleared = dungeonRuntime.IsRoomCleared(cellCoord);
 
 		// check bit flags in room.doors to determine which doors exist and spawn triggers accordingly
-		if (doors & static_cast<std::uint8_t>(DoorType::North))
+		if (cell.connections & static_cast<std::uint8_t>(DoorType::North))
 		{
 			// spawn north door trigger
-			SpawnDoorTrigger(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::North);
+			// TODO: spawn the door sprite attached to the door trigger
+			// door texture needs to spawn, determined by the connecting room's texture
+			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, DoorType::North);
+			TileID doorTileId;
+			
+			if (isCleared)
+				doorTileId = nextRoom.openDoorTile; // if the room is cleared, use the open door tile
+			else
+				doorTileId = nextRoom.closedDoorTile; // default to closed door tile
+
+			SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::North, nextRoom);
 		}
-		if (doors & static_cast<std::uint8_t>(DoorType::East))
+		if (cell.connections & static_cast<std::uint8_t>(DoorType::East))
 		{
 			// spawn east door trigger
-			SpawnDoorTrigger(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::East);
+			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, DoorType::East);
+			TileID doorTileId = nextRoom.closedDoorTile; // default to closed door tile
+			
+			if (isCleared)
+				doorTileId = nextRoom.openDoorTile; // if the room is cleared, use the open door tile
+			else
+				doorTileId = nextRoom.closedDoorTile; // default to closed door tile
+
+			SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::East, nextRoom);
 		}
-		if (doors & static_cast<std::uint8_t>(DoorType::South))
+		if (cell.connections & static_cast<std::uint8_t>(DoorType::South))
 		{
 			// spawn south door trigger
-			SpawnDoorTrigger(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::South);
+			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, DoorType::South);
+			TileID doorTileId = nextRoom.closedDoorTile; // default to closed door tile
+			
+			if (isCleared)
+				doorTileId = nextRoom.openDoorTile; // if the room is cleared, use the open door tile
+			else
+				doorTileId = nextRoom.closedDoorTile; // default to closed door tile
+
+			SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::South, nextRoom);
 		}
-		if (doors & static_cast<std::uint8_t>(DoorType::West))
+		if (cell.connections & static_cast<std::uint8_t>(DoorType::West))
 		{
 			// spawn west door trigger
-			SpawnDoorTrigger(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::West);
+			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, DoorType::West);
+			TileID doorTileId = nextRoom.closedDoorTile; // default to closed door tile
+			
+			if (isCleared)
+				doorTileId = nextRoom.openDoorTile; // if the room is cleared, use the open door tile
+			else
+				doorTileId = nextRoom.closedDoorTile; // default to closed door tile
+
+			SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, DoorType::West, nextRoom);
 		}
 
 		result = root;
@@ -347,6 +447,7 @@ namespace clvr {
 		auto& t = ecs.CreateComponent<Transform>(wall);
 		t.SetParent(root, wall);
 		t.position = center;   // local to the room root
+		t.name = "Wall";
 
 		CreateBoxCollider(Engine.GetECS()->GetSystem<World>(), wall,
 						  halfExtents.x, halfExtents.y, CollisionFilters::CC::Wall);

@@ -673,7 +673,58 @@ namespace clvr
 			}
 		}
 
+		if (ImGui::CollapsingHeader("Closed Door Tile", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			DoorPicker(m_currentRoom.closedDoorTile, "##closed_door_tile");
+		}
+		if (ImGui::CollapsingHeader("Open Door Tile", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			DoorPicker(m_currentRoom.openDoorTile, "##open_door_tile");
+		}
+		if (ImGui::CollapsingHeader("Locked Door Tile", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			DoorPicker(m_currentRoom.lockedDoorTile, "##locked_door_tile");
+		}
 		ImGui::Separator();
+	}
+
+	void RoomEditor::DoorPicker(TileID& tileId, std::string label)
+	{
+		if (m_tileDatabase)
+		{
+			const TileID currentId = tileId;
+			const TileDef* current = m_tileDatabase->Get(currentId);
+			std::string preview;
+			if (currentId == 0)
+				preview = "None";
+			else if (current)
+				preview = current->name.empty() ? "Tile " + std::to_string(currentId) : current->name;
+			else
+				preview = "Missing (" + std::to_string(currentId) + ")";
+			ImGui::SetNextItemWidth(-1.0f);
+			if (ImGui::BeginCombo(label.c_str(), preview.c_str()))
+			{
+				if (ImGui::Selectable("None", currentId == 0))
+					tileId = 0;
+				for (const auto& [id, def] : m_tileDatabase->All())
+				{
+					ImGui::PushID(static_cast<int>(id));
+					const bool selected = (id == currentId);
+					if (ImGui::Selectable(def.name.c_str(), selected))
+						tileId = id;
+					if (selected)
+						ImGui::SetItemDefaultFocus();
+					ImGui::PopID();
+				}
+				if (m_tileDatabase->All().empty())
+					ImGui::TextDisabled("No tiles defined yet");
+				ImGui::EndCombo();
+			}
+		}
+		else
+		{
+			ImGui::TextDisabled("Tile database not loaded");
+		}
 	}
 
 	void RoomEditor::SetBackdrop(BackdropID id)

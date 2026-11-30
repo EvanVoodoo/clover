@@ -66,6 +66,7 @@ namespace clvr
 		void StatusText();
 
 		void RoomProperties();
+		void DoorPicker(TileID& tileId, std::string label);
 		void BackdropPicker();
 		void SetBackdrop(BackdropID id);
 
