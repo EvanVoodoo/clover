@@ -404,8 +404,11 @@
     <ClInclude Include="include\core\imgui_layer.hpp" />
     <ClInclude Include="include\core\selection_gizmo.hpp" />
     <ClInclude Include="include\core\timing.hpp" />
+    <ClInclude Include="include\gameplay\collectible.hpp" />
     <ClInclude Include="include\gameplay\common.hpp" />
     <ClInclude Include="include\gameplay\damage.hpp" />
+    <ClInclude Include="include\gameplay\enemy.hpp" />
+    <ClInclude Include="include\gameplay\entity_database.hpp" />
     <ClInclude Include="include\gameplay\game_state_system.hpp" />
     <ClInclude Include="include\gameplay\health.hpp" />
     <ClInclude Include="include\input\input.hpp" />
@@ -512,6 +515,8 @@
     <ClInclude Include="include\level\room_editor.hpp" />
     <ClInclude Include="include\level\room_loader.hpp" />
     <ClInclude Include="include\level\room_serialization.hpp" />
+    <ClInclude Include="include\level\spawner.hpp" />
+    <ClInclude Include="include\level\spawner_database.hpp" />
     <ClInclude Include="include\level\tile.hpp" />
     <ClInclude Include="include\level\tile_editor.hpp" />
     <ClInclude Include="include\nlohmann\json.hpp" />
@@ -540,8 +545,12 @@
     <ClInclude Include="include\resources\resource_manager.hpp" />
     <ClInclude Include="include\targetver.h" />
     <ClInclude Include="include\level\dungeon.hpp" />
+    <ClInclude Include="include\level\spawner_common.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="source\gameplay\entity_database.cpp" />
+    <ClCompile Include="source\level\spawner_database.cpp" />
+    <ClCompile Include="source\level\spawner.cpp" />
     <ClCompile Include="source\level\door_sensor_command.cpp" />
     <ClCompile Include="source\level\dungeon.cpp" />
     <ClCompile Include="source\level\room_loader.cpp" />

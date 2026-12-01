@@ -9,6 +9,7 @@
 #include <level/tile_editor.hpp>
 #include <level/dungeon.hpp>
 #include <level/room_loader.hpp>
+#include <level/spawner.hpp>
 
 namespace clvr {
 	bool IsMouseMoving() {
@@ -140,11 +141,9 @@ bool EngineClass::Initialize(HINSTANCE hInstance, int nCmdShow)
 	m_ecs->CreateSystem<GameStateSystem>();
 
     m_ecs->CreateSystem<RoomEditor>();
-
     m_ecs->CreateSystem<TilesEditor>();
-
+    m_ecs->CreateSystem<SpawnerSystem>();
     m_ecs->CreateSystem<RoomLoader>();
-
     m_ecs->CreateSystem<DungeonGenerator>();
     m_ecs->CreateSystem<DungeonRuntime>();
 

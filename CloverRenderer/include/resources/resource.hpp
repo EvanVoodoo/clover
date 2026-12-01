@@ -8,6 +8,7 @@ namespace clvr {
 		Shader,
 		TileDatabase,
 		BackdropDatabase,
+		SpawnerDatabase,
 	};
 
 	class Resource {
