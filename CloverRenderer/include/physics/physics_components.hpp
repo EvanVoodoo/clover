@@ -75,6 +75,17 @@ namespace clvr
 		std::unique_ptr<ShapeUserData> userData;
 		bool dirty = true;
 
+		void DisableSensor() { isSensor = false; dirty = true; }
+		void EnableSensor() { isSensor = true; dirty = true; }
+		void DisableContactEvents() { material.enableContactEvents = false; dirty = true; }
+		void EnableContactEvents() { material.enableContactEvents = true; dirty = true; }
+		void DisableSensorEvents() { material.enableSensorEvents = false; dirty = true; }
+		void EnableSensorEvents() { material.enableSensorEvents = true; dirty = true; }
+		void DisableHitEvents() { material.enableHitEvents = false; dirty = true; }
+		void EnableHitEvents() { material.enableHitEvents = true; dirty = true; }
+		void DisableAllEvents() { DisableContactEvents(); DisableSensorEvents(); DisableHitEvents(); }
+		void EnableAllEvents() { EnableContactEvents(); EnableSensorEvents(); EnableHitEvents(); }
+
 		void Inspect();
 	};
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(BoxCollider, halfExtents, offset, isSensor, material, category)
@@ -101,6 +112,17 @@ namespace clvr
 		std::unique_ptr<ShapeUserData> userData;
 		bool dirty = true;
 
+		void DisableSensor() { isSensor = false; dirty = true; }
+		void EnableSensor() { isSensor = true; dirty = true; }
+		void DisableContactEvents() { material.enableContactEvents = false; dirty = true; }
+		void EnableContactEvents() { material.enableContactEvents = true; dirty = true; }
+		void DisableSensorEvents() { material.enableSensorEvents = false; dirty = true; }
+		void EnableSensorEvents() { material.enableSensorEvents = true; dirty = true; }
+		void DisableHitEvents() { material.enableHitEvents = false; dirty = true; }
+		void EnableHitEvents() { material.enableHitEvents = true; dirty = true; }
+		void DisableAllEvents() { DisableContactEvents(); DisableSensorEvents(); DisableHitEvents(); }
+		void EnableAllEvents() { EnableContactEvents(); EnableSensorEvents(); EnableHitEvents(); }
+
 		void Inspect();
 	};
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(CircleCollider, radius, offset, isSensor, material, category)
@@ -125,6 +147,17 @@ namespace clvr
 		b2ShapeId shapeId = b2_nullShapeId;
 		std::unique_ptr<ShapeUserData> userData;
 		bool dirty = true;
+
+		void DisableSensor() { isSensor = false; dirty = true; }
+		void EnableSensor() { isSensor = true; dirty = true; }
+		void DisableContactEvents() { material.enableContactEvents = false; dirty = true; }
+		void EnableContactEvents() { material.enableContactEvents = true; dirty = true; }
+		void DisableSensorEvents() { material.enableSensorEvents = false; dirty = true; }
+		void EnableSensorEvents() { material.enableSensorEvents = true; dirty = true; }
+		void DisableHitEvents() { material.enableHitEvents = false; dirty = true; }
+		void EnableHitEvents() { material.enableHitEvents = true; dirty = true; }
+		void DisableAllEvents() { DisableContactEvents(); DisableSensorEvents(); DisableHitEvents(); }
+		void EnableAllEvents() { EnableContactEvents(); EnableSensorEvents(); EnableHitEvents(); }
 
 		void Inspect();
 	};

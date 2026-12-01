@@ -42,12 +42,9 @@ namespace clvr
 		}
 
 		auto& renderer = Engine.GetECS()->GetSystem<Renderer>();
-		auto* resources = Engine.GetResourceManager();
 
 		m_backdropDatabase->Sprites().Init(*renderer.GetTextureAtlas(), *m_backdropDatabase,
-										   [resources](const std::string& relative) {
-			return resources->GetPath(ResourceManager::Directory::Assets, relative);
-		});
+										   ResourceManager::Directory::Assets);
 	}
 
 	RoomEditor::~RoomEditor()
@@ -438,9 +435,6 @@ namespace clvr
 		auto cellMin = [&](int x, int y) { return ImVec2(origin.x + x * cell, origin.y + y * cell); };
 		auto cellMax = [&](int x, int y) { return ImVec2(origin.x + (x + 1) * cell, origin.y + (y + 1) * cell); };
 
-		const TilesetInfo& tileset = m_tileDatabase->Tileset();
-		const TileSprites& sprites = m_tileDatabase->Sprites();
-
 		// Background for the whole canvas, then the backdrop on top of it
 		dl->AddRectFilled(canvasOrigin,
 						  ImVec2(canvasOrigin.x + canvasSize.x, canvasOrigin.y + canvasSize.y),
@@ -481,7 +475,7 @@ namespace clvr
 					const TileID id = layer.At(x, y);
 					if (id != 0)
 						DrawTileImage(dl, cellMin(x, y), cellMax(x, y),
-									  m_tileDatabase->Get(id), sprites, tileset, id, alpha);
+									  m_tileDatabase->Get(id), *m_tileDatabase, id, alpha);
 				}
 		}
 
@@ -575,6 +569,7 @@ namespace clvr
 
 	void RoomEditor::LayerPanel()
 	{
+		ImGui::SeparatorText("Layers");
 		// Visual layers, topmost first
 		for (int i = m_currentRoom.VisualLayerCount() - 1; i >= 0; --i)
 		{
@@ -658,10 +653,96 @@ namespace clvr
 
 	void RoomEditor::RoomProperties()
 	{
-		ImGui::SeparatorText("Room");
+		ImGui::SeparatorText("Room Properties");
+
+		ImGui::TextUnformatted("Type");
+		// choose between room types
+		if (ImGui::BeginCombo("##room_type", RoomTypeToString(m_currentRoom.type).c_str()))
+		{
+			for (int i = 0; i < static_cast<int>(RoomType::Count); ++i)
+			{
+				const RoomType type = static_cast<RoomType>(i);
+				if (ImGui::Selectable(RoomTypeToString(type).c_str(), type == m_currentRoom.type))
+				{
+					m_currentRoom.type = type;
+					m_dirty = true;
+				}
+			}
+			ImGui::EndCombo();
+		}
+
 		ImGui::TextUnformatted("Backdrop");
 		BackdropPicker();
 		ImGui::Checkbox("Show backdrop", &m_showBackdrop);
+		
+		ImGui::SeparatorText("Door Settings");
+
+		if (ImGui::CollapsingHeader("Potential Doors", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			for (int i = 0; i < 4; ++i)
+			{
+				int d = 1 << i;
+				const std::string label = DoorDirectionToString(static_cast<DoorType>(d));
+				bool hasDoor = m_currentRoom.HasDoor(static_cast<DoorType>(d));
+				if (ImGui::Checkbox(label.c_str(), &hasDoor)) 
+				{
+					m_currentRoom.SetDoor(static_cast<DoorType>(d), hasDoor);
+					m_dirty = true;
+				}
+			}
+		}
+
+		if (ImGui::CollapsingHeader("Closed Door Tile", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			DoorPicker(m_currentRoom.closedDoorTile, "##closed_door_tile");
+		}
+		if (ImGui::CollapsingHeader("Open Door Tile", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			DoorPicker(m_currentRoom.openDoorTile, "##open_door_tile");
+		}
+		if (ImGui::CollapsingHeader("Locked Door Tile", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			DoorPicker(m_currentRoom.lockedDoorTile, "##locked_door_tile");
+		}
+	}
+
+	void RoomEditor::DoorPicker(TileID& tileId, std::string label)
+	{
+		if (m_tileDatabase)
+		{
+			const TileID currentId = tileId;
+			const TileDef* current = m_tileDatabase->Get(currentId);
+			std::string preview;
+			if (currentId == 0)
+				preview = "None";
+			else if (current)
+				preview = current->name.empty() ? "Tile " + std::to_string(currentId) : current->name;
+			else
+				preview = "Missing (" + std::to_string(currentId) + ")";
+			ImGui::SetNextItemWidth(-1.0f);
+			if (ImGui::BeginCombo(label.c_str(), preview.c_str()))
+			{
+				if (ImGui::Selectable("None", currentId == 0))
+					tileId = 0;
+				for (const auto& [id, def] : m_tileDatabase->All())
+				{
+					ImGui::PushID(static_cast<int>(id));
+					const bool selected = (id == currentId);
+					if (ImGui::Selectable(def.name.c_str(), selected))
+						tileId = id;
+					if (selected)
+						ImGui::SetItemDefaultFocus();
+					ImGui::PopID();
+				}
+				if (m_tileDatabase->All().empty())
+					ImGui::TextDisabled("No tiles defined yet");
+				ImGui::EndCombo();
+			}
+		}
+		else
+		{
+			ImGui::TextDisabled("Tile database not loaded");
+		}
 	}
 
 	void RoomEditor::SetBackdrop(BackdropID id)
@@ -848,9 +929,6 @@ namespace clvr
 		}
 		++index;
 
-		const TilesetInfo& tileset = m_tileDatabase->Tileset();
-		const TileSprites& sprites = m_tileDatabase->Sprites();
-
 		for (const auto& [id, def] : tiles) // ascending by ID
 		{
 			if ((index % columns) != 0)
@@ -861,7 +939,7 @@ namespace clvr
 				selectBrush(id);
 
 			const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-			DrawTileImage(dl, a, b, &def, sprites, tileset, id, 255);
+			DrawTileImage(dl, a, b, &def, *m_tileDatabase, id, 255);
 
 			if (id == m_brushTile)
 				dl->AddRect(a, b, IM_COL32(255, 220, 60, 255), 0.0f, 0, 2.0f);
