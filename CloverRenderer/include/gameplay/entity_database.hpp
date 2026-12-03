@@ -28,8 +28,10 @@ namespace clvr
 		const std::vector<EnemyDef> AllEnemies() const { return m_enemyDefs; }
 		const std::vector<CollectibleDef> AllCollectibles() const { return m_collectibleDefs; }
 
-		bool RegisterEnemy(EnemyDef def);
-		bool RegisterCollectible(CollectibleDef def);
+		std::string FindNextEnemyName(EnemyDef& def);
+		std::string FindNextCollectibleName(CollectibleDef& def);
+		int RegisterEnemy(EnemyDef def);
+		int RegisterCollectible(CollectibleDef def);
 
 		bool UnregisterEnemy(int id);
 		bool UnregisterCollectible(int id);

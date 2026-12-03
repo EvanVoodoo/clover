@@ -548,6 +548,7 @@
     <ClInclude Include="include\level\spawner_common.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="source\core\imgui_helpers.cpp" />
     <ClCompile Include="source\gameplay\entity_database.cpp" />
     <ClCompile Include="source\level\spawner_database.cpp" />
     <ClCompile Include="source\level\spawner.cpp" />

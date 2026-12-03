@@ -34,8 +34,12 @@ namespace clvr
 
 	protected:
 		void DrawContents() override;
+		void SaveSpawnerDb();
+		void SaveEntityDb();
 		void SpawnerPanel();
 		void EntityPanel();
+		void EnemyTab();
+		void CollectibleTab();
 
 	private:
 		std::array<SpawnFn, 2> m_spawnFunctions;
@@ -43,6 +47,14 @@ namespace clvr
 		std::unique_ptr<EntityDatabase> m_entityDb;
 
 		enum class Tab { Spawners, Entities } m_currentTab = Tab::Spawners;
+		SpawnerData* m_currentSpawnerData = nullptr;
+		bool m_currentSpawnerDataDirty = false;
+
+		EnemyDef* m_currentEnemyDef = nullptr;
+		bool m_currentEnemyDefDirty = false;
+
+		CollectibleDef* m_currentCollectibleDef = nullptr;
+		bool m_currentCollectibleDefDirty = false;
 	};
 
 	Entity SpawnEnemy(const SpawnEntry& entry, DirectX::XMFLOAT2 position);

@@ -20,6 +20,8 @@ namespace clvr
 		bool SaveToFile(const std::filesystem::path& path, std::string& error) const;
 		bool LoadFromFile(const std::filesystem::path& path, std::string& error);
 
+		std::string FindNextName(SpawnerData& data);
+
 		// editing, for your ImGui window
 		int Add(SpawnerData data);               // returns new id, or -1 if the name is taken
 		bool Remove(int id);

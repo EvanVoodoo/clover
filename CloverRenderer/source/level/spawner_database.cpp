@@ -1,5 +1,6 @@
 #include "level/spawner_database.hpp"
 #include <fstream>
+#include "resources/json_io.hpp"
 
 namespace clvr
 {
@@ -36,22 +37,23 @@ namespace clvr
 
 	bool SpawnerDatabase::SaveToFile(const std::filesystem::path& path, std::string& error) const
 	{
-		// Write to a temp file first, then rename over the original, so a crash
-		// mid-write can't leave you with a half-written spawners.json.
-		std::filesystem::path tmp = path;
-		tmp += ".tmp";
+		bool success = WriteJsonFile(path, ToJson());
+		if (!success) { error = "Failed to write to " + path.string(); }
+		return success;
+		//std::filesystem::path tmp = path;
+		//tmp += ".tmp";
 
-		{
-			std::ofstream out(tmp, std::ios::trunc);
-			if (!out) { error = "Cannot write " + tmp.string(); return false; }
-			out << ToJson().dump(2);
-			if (!out) { error = "Write failed for " + tmp.string(); return false; }
-		}
+		//{
+		//	std::ofstream out(tmp, std::ios::trunc);
+		//	if (!out) { error = "Cannot write " + tmp.string(); return false; }
+		//	out << ToJson().dump(2);
+		//	if (!out) { error = "Write failed for " + tmp.string(); return false; }
+		//}
 
-		std::error_code ec;
-		std::filesystem::rename(tmp, path, ec);   // replaces the target on Windows and POSIX
-		if (ec) { error = "Rename failed: " + ec.message(); return false; }
-		return true;
+		//std::error_code ec;
+		//std::filesystem::rename(tmp, path, ec);   // replaces the target on Windows and POSIX
+		//if (ec) { error = "Rename failed: " + ec.message(); return false; }
+		//return true;
 	}
 
 	bool SpawnerDatabase::LoadFromFile(const std::filesystem::path& path, std::string& error)
@@ -93,7 +95,6 @@ namespace clvr
 				}
 				d.pool.push_back(std::move(entry));
 			}
-			if (d.pool.empty()) { error = "Empty pool in " + d.name; return false; }
 
 			names[d.name] = static_cast<int>(loaded.size());
 			loaded.push_back(std::move(d));
@@ -104,9 +105,26 @@ namespace clvr
 		return true;
 	}
 
+	std::string SpawnerDatabase::FindNextName(SpawnerData& data)
+	{
+		// find the next available name like "NewSpawner", "NewSpawner_1", "NewSpawner_2", etc.
+		int suffix = 1;
+		while (FindId(data.name + "_" + std::to_string(suffix)) != -1)
+		{
+			suffix++;
+		}
+		data.name += "_" + std::to_string(suffix);
+		return data.name;
+	}
+
 	int SpawnerDatabase::Add(SpawnerData data)
 	{
-		if (data.name.empty() || m_nameToId.count(data.name)) return -1;
+		if (data.name.empty()) return -1;
+
+		if (m_nameToId.count(data.name))
+		{
+			FindNextName(data);
+		}
 		const int id = static_cast<int>(m_spawners.size());
 		m_nameToId[data.name] = id;
 		m_spawners.push_back(std::move(data));

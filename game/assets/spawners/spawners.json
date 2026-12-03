@@ -1,0 +1,49 @@
+{
+  "spawners": [
+    {
+      "kind": "collectible",
+      "name": "New Spawner",
+      "pool": []
+    },
+    {
+      "kind": "enemy",
+      "name": "New Spawner_1",
+      "pool": []
+    },
+    {
+      "kind": "enemy",
+      "name": "New Spawner_2",
+      "pool": []
+    },
+    {
+      "kind": "enemy",
+      "name": "New Spawner_3",
+      "pool": []
+    },
+    {
+      "kind": "enemy",
+      "name": "New Spawner_4",
+      "pool": []
+    },
+    {
+      "kind": "enemy",
+      "name": "New Spawner_5",
+      "pool": []
+    },
+    {
+      "kind": "enemy",
+      "name": "New Spawner_6",
+      "pool": []
+    },
+    {
+      "kind": "enemy",
+      "name": "New Spawner_7",
+      "pool": []
+    },
+    {
+      "kind": "enemy",
+      "name": "New Spawner_8",
+      "pool": []
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 #include "gameplay/entity_database.hpp"
 #include <fstream>
+#include "resources/json_io.hpp"
 
 namespace clvr
 {
@@ -15,20 +16,24 @@ namespace clvr
     }
     bool EntityDatabase::SaveToFile(const std::filesystem::path& path, std::string& error) const
     {
-        std::filesystem::path tmp = path;
-        tmp += ".tmp";
+		bool success = WriteJsonFile(path, ToJson());
+		if (!success) { error = "Failed to write to " + path.string(); }
+		return success;
 
-        {
-            std::ofstream out(tmp, std::ios::trunc);
-            if (!out) { error = "Cannot write " + tmp.string(); return false; }
-            out << ToJson().dump(2);
-            if (!out) { error = "Write failed for " + tmp.string(); return false; }
-        }
+        //std::filesystem::path tmp = path;
+        //tmp += ".tmp";
 
-        std::error_code ec;
-        std::filesystem::rename(tmp, path, ec);   // replaces the target on Windows and POSIX
-        if (ec) { error = "Rename failed: " + ec.message(); return false; }
-        return true;
+        //{
+        //    std::ofstream out(tmp, std::ios::trunc);
+        //    if (!out) { error = "Cannot write " + tmp.string(); return false; }
+        //    out << ToJson().dump(2);
+        //    if (!out) { error = "Write failed for " + tmp.string(); return false; }
+        //}
+
+        //std::error_code ec;
+        //std::filesystem::rename(tmp, path, ec);   // replaces the target on Windows and POSIX
+        //if (ec) { error = "Rename failed: " + ec.message(); return false; }
+        //return true;
     }
     bool EntityDatabase::LoadFromFile(const std::filesystem::path& path, std::string& error)
     {
@@ -107,25 +112,49 @@ namespace clvr
         }
         return nullptr;
     }
-    bool EntityDatabase::RegisterEnemy(EnemyDef def)
-    {
-		int id = FindEnemyId(def.name);
-		if (id == -1) {
-			m_enemyDefs.push_back(def);
-            m_enemyIds[def.name] = static_cast<int>(m_enemyDefs.size()) - 1;
-			return true;
+	std::string EntityDatabase::FindNextEnemyName(EnemyDef& def)
+	{
+		int suffix = 1;
+		while (FindEnemyId(def.name + "_" + std::to_string(suffix)) != -1)
+		{
+			suffix++;
 		}
-		return false;
-    }
-    bool EntityDatabase::RegisterCollectible(CollectibleDef def)
+		def.name += "_" + std::to_string(suffix);
+		return def.name;
+	}
+    std::string EntityDatabase::FindNextCollectibleName(CollectibleDef& def)
     {
-        int id = FindCollectibleId(def.name);
-        if (id == -1) {
-            m_collectibleDefs.push_back(def);
-            m_collectibleIds[def.name] = static_cast<int>(m_collectibleDefs.size()) - 1;
-            return true;
+        int suffix = 1;
+        while (FindCollectibleId(def.name + "_" + std::to_string(suffix)) != -1)
+        {
+            suffix++;
         }
-        return false;
+        def.name += "_" + std::to_string(suffix);
+        return def.name;
+    }
+    int EntityDatabase::RegisterEnemy(EnemyDef def)
+    {
+		if (def.name.empty()) return -1;
+		int id = FindEnemyId(def.name);
+		if (id != -1) {
+			FindNextEnemyName(def);
+		}
+		const int finalId = static_cast<int>(m_enemyDefs.size());
+		m_enemyDefs.push_back(def);
+		m_enemyIds[def.name] = finalId;
+        return finalId;
+    }
+    int EntityDatabase::RegisterCollectible(CollectibleDef def)
+    {
+		if (def.name.empty()) return -1;
+		int id = FindCollectibleId(def.name);
+		if (id != -1) {
+			FindNextCollectibleName(def);
+		}
+		const int finalId = static_cast<int>(m_collectibleDefs.size());
+		m_collectibleDefs.push_back(def);
+		m_collectibleIds[def.name] = finalId;
+		return finalId;
     }
     bool EntityDatabase::UnregisterEnemy(int id)
     {

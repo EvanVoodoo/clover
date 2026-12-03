@@ -3,10 +3,12 @@
 #include <core/gizmo.hpp>
 #include "level/common.hpp"
 #include <iostream>
+#include <core/imgui_helpers.hpp>
+#include <algorithm>
 
 namespace clvr
 {
-	SpawnerSystem::SpawnerSystem() : EditorWindow("Spawner System", ImGuiWindowFlags_MenuBar)
+	SpawnerSystem::SpawnerSystem() : EditorWindow("Entity Editor", ImGuiWindowFlags_MenuBar)
 	{
 		// register spawn functions for each kind of spawner
 		m_spawnFunctions[static_cast<int>(SpawnKind::Enemy)] = &SpawnEnemy;
@@ -19,14 +21,25 @@ namespace clvr
 		{
 			// create a new spawner database if it doesn't exist
 			m_spawnerDb->SaveToFile(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "spawners/spawners.json"), error);
+			error = "";
+			if (!error.empty())
+			{
+				std::cerr << "Error creating new spawner database: " << error << std::endl;
+			}
 		}
 
 		m_entityDb = std::make_unique<EntityDatabase>();
 		m_entityDb->LoadFromFile(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "entities/entities.json"), error);
+		error = "";
 		if (!error.empty())
 		{
 			// create a new entity database if it doesn't exist
 			m_entityDb->SaveToFile(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "entities/entities.json"), error);
+			error = "";
+			if (!error.empty())
+			{
+				std::cerr << "Error creating new entity database: " << error << std::endl;
+			}
 		}
 
 		priority = 25;
@@ -115,13 +128,138 @@ namespace clvr
 		}
 	}
 
+	void SpawnerSystem::SaveSpawnerDb()
+	{
+		std::string error;
+		m_spawnerDb->SaveToFile(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "spawners/spawners.json"), error);
+		if (!error.empty())
+		{
+			std::cerr << "Error saving spawner database: " << error << std::endl;
+		}
+	}
+
+	void SpawnerSystem::SaveEntityDb()
+	{
+		std::string error;
+		m_entityDb->SaveToFile(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "entities/entities.json"), error);
+		if (!error.empty())
+		{
+			std::cerr << "Error saving entity database: " << error << std::endl;
+		}
+	}
+
 	void SpawnerSystem::SpawnerPanel()
 	{
+		std::vector<SpawnerData> spawnerList = m_spawnerDb->All();
+		static ImGuiSelectionBasicStorage selection;
+
 		ImGui::SeparatorText("Spawners");
-		// list all spawners in the database
-		for (const auto& spawner : m_spawnerDb->All())
+
+		// two panels, one for the list of spawners, one for the details of the selected spawner
+		// first panel, child window for the list of spawners and buttons to add/remove spawners, takes up 1/3 of the width
+		ImGui::BeginChild("SpawnerList", ImVec2(ImGui::GetContentRegionAvail().x * 0.3f, 0), true);
+		if (ImGui::Button("Add Spawner"))
 		{
-			ImGui::Text("Spawner: %s", spawner.name.c_str());
+			int newId = m_spawnerDb->Add(SpawnerData{ "New Spawner", SpawnKind::Enemy, {} });
+			if (newId != -1)
+			{
+				m_currentSpawnerData = m_spawnerDb->GetMutable(newId);
+			}
+			SaveSpawnerDb();
+		}
+
+		if (ImGui::Button("Remove Spawner"))
+		{
+			std::vector<int> selectedIndices = GetSelectedIndices(selection, static_cast<int>(spawnerList.size()));
+			std::reverse(selectedIndices.begin(), selectedIndices.end()); // remove from the end to avoid invalidating indices
+			for (int index : selectedIndices)
+			{
+				if (m_spawnerDb->Remove(index))
+				{
+					if (m_currentSpawnerData == m_spawnerDb->GetMutable(index))
+					{
+						m_currentSpawnerData = nullptr;
+					}
+				}
+			}
+			selection.Clear();
+			m_currentSpawnerData = nullptr;
+			SaveSpawnerDb();
+		}
+
+		bool entitySelected = m_currentSpawnerData != nullptr;
+		ToggleableButton("Duplicate Spawner", entitySelected, [&]()
+			{
+				SpawnerData newData = *m_currentSpawnerData;
+				newData.name += "_copy";
+				int newId = m_spawnerDb->Add(newData);
+				if (newId != -1)
+				{
+					m_currentSpawnerData = m_spawnerDb->GetMutable(newId);
+				}
+				SaveSpawnerDb();
+			});
+
+		const auto result = MultiSelectList(
+			static_cast<int>(spawnerList.size()),
+			selection,
+			[&](int index) { return spawnerList[index].name.c_str(); },
+			[&]() {}
+		);
+
+		if (result.focusedIndex >= 0 && result.focusedSelected)
+		{
+			m_currentSpawnerData = m_spawnerDb->GetMutable(result.focusedIndex);
+		}
+		else
+		{
+			ForFirstSelected(
+				selection, 
+				static_cast<int>(spawnerList.size()),
+				[&](int index)
+				{
+					m_currentSpawnerData = m_spawnerDb->GetMutable(index);
+				});
+		}
+
+		ImGui::EndChild();
+
+		ImGui::SameLine();
+
+		// second panel, child window for the details of the selected spawner, takes up 2/3 of the width
+		ImGui::BeginChild("SpawnerDetails", ImVec2(ImGui::GetContentRegionAvail().x, 0), true);
+		if (m_currentSpawnerData)
+		{
+			if (ImGui::InputText("Name", &m_currentSpawnerData->name[0], m_currentSpawnerData->name.length() + 1))
+			{
+				m_currentSpawnerDataDirty = true;
+			}
+			if (ImGui::BeginCombo("Kind", m_currentSpawnerData->kind == SpawnKind::Enemy ? "Enemy" : "Collectible"))
+			{
+				if (ImGui::Selectable("Enemy", m_currentSpawnerData->kind == SpawnKind::Enemy))
+				{
+					m_currentSpawnerData->kind = SpawnKind::Enemy;
+					m_currentSpawnerDataDirty = true;
+				}
+				if (ImGui::Selectable("Collectible", m_currentSpawnerData->kind == SpawnKind::Collectible))
+				{
+					m_currentSpawnerData->kind = SpawnKind::Collectible;
+					m_currentSpawnerDataDirty = true;
+				}
+				ImGui::EndCombo();
+			}
+			//if (ImGui::Button("Add Pool Entry")),
+		}
+		else
+		{
+			ImGui::Text("Select a spawner to edit its details.");
+		}
+		ImGui::EndChild();
+
+		if (m_currentSpawnerDataDirty)
+		{
+			SaveSpawnerDb();
+			m_currentSpawnerDataDirty = false;
 		}
 	}
 
@@ -134,21 +272,209 @@ namespace clvr
 		{
 			if (ImGui::BeginTabItem("Enemies"))
 			{
-				for (const auto& enemy : m_entityDb->AllEnemies())
-				{
-					ImGui::Text("Enemy: %s", enemy.name.c_str());
-				}
+				EnemyTab();
 				ImGui::EndTabItem();
 			}
 			if (ImGui::BeginTabItem("Collectibles"))
 			{
-				for (const auto& collectible : m_entityDb->AllCollectibles())
-				{
-					ImGui::Text("Collectible: %s", collectible.name.c_str());
-				}
+				CollectibleTab();
 				ImGui::EndTabItem();
 			}
 			ImGui::EndTabBar();
+		}
+	}
+
+	void SpawnerSystem::EnemyTab()
+	{
+		std::vector<EnemyDef> enemies = m_entityDb->AllEnemies();
+		static ImGuiSelectionBasicStorage selection;
+
+		ImGui::BeginChild("EnemyList", ImVec2(ImGui::GetContentRegionAvail().x * 0.3f, 0), true);
+		if (ImGui::Button("Add Enemy"))
+		{
+			EnemyDef newEnemy;
+			int newId = m_entityDb->RegisterEnemy(newEnemy);
+			if (newId != -1)
+			{
+				m_currentEnemyDef = m_entityDb->GetMutableEnemy(newId);
+			}
+			SaveEntityDb();
+		}
+
+		if (ImGui::Button("Remove Enemy"))
+		{
+			std::vector<int> selectedIndices = GetSelectedIndices(selection, static_cast<int>(enemies.size()));
+			std::reverse(selectedIndices.begin(), selectedIndices.end()); // remove from the end to avoid invalidating indices
+			for (int index : selectedIndices)
+			{
+				if (m_entityDb->UnregisterEnemy(index))
+				{
+					if (m_currentEnemyDef == m_entityDb->GetMutableEnemy(index))
+					{
+						m_currentEnemyDef = nullptr;
+					}
+				}
+			}
+			selection.Clear();
+			m_currentEnemyDef = nullptr;
+			SaveEntityDb();
+		}
+
+		bool entitySelected = m_currentEnemyDef != nullptr;
+		ToggleableButton("Duplicate Enemy", entitySelected, [&]()
+			{
+				EnemyDef newEnemy = *m_currentEnemyDef;
+				newEnemy.name += "_copy";
+				int newId = m_entityDb->RegisterEnemy(newEnemy);
+				if (newId != -1)
+				{
+					m_currentEnemyDef = m_entityDb->GetMutableEnemy(newId);
+				}
+			});
+
+
+		const auto result = MultiSelectList(
+			static_cast<int>(enemies.size()),
+			selection,
+			[&](int index) { return enemies[index].name.c_str(); },
+			[&]() {}
+		);
+
+		if (result.focusedIndex >= 0 && result.focusedSelected)
+		{
+			m_currentEnemyDef = m_entityDb->GetMutableEnemy(result.focusedIndex);
+		}
+		else
+		{
+			ForFirstSelected(
+				selection,
+				static_cast<int>(enemies.size()),
+				[&](int index)
+				{
+					m_currentEnemyDef = m_entityDb->GetMutableEnemy(index);
+				});
+		}
+		ImGui::EndChild();
+
+		ImGui::SameLine();
+
+		ImGui::BeginChild("EnemyDetails", ImVec2(ImGui::GetContentRegionAvail().x, 0), true);
+		if (m_currentEnemyDef)
+		{
+			m_currentEnemyDefDirty |= ImGui::InputText("Name", &m_currentEnemyDef->name[0], m_currentEnemyDef->name.length() + 1);
+			m_currentEnemyDefDirty |= ImGui::DragFloat("Health", &m_currentEnemyDef->health, 0.1f, 0.0f, 10000.0f, "%.1f");
+			m_currentEnemyDefDirty |= ImGui::DragFloat("Speed", &m_currentEnemyDef->speed, 0.1f, 0.0f, 100.0f, "%.1f");
+			m_currentEnemyDefDirty |= ImGui::DragFloat2("Collider Extents", &(m_currentEnemyDef->colliderHalfExtents.x), 0.1f, 0.0f, 100.0f, "%.1f");
+			// enemy AI type selection, texture selection, etc. can be added here
+		}
+		else
+		{
+			ImGui::Text("Select an enemy to edit its details.");
+		}
+		ImGui::EndChild();
+
+		if (m_currentEnemyDefDirty)
+		{
+			SaveEntityDb();
+			m_currentEnemyDefDirty = false;
+		}
+	}
+
+	void SpawnerSystem::CollectibleTab()
+	{
+		// same as EnemyTab but for collectibles
+		std::vector<CollectibleDef> collectibles = m_entityDb->AllCollectibles();
+		static ImGuiSelectionBasicStorage selection;
+
+		ImGui::BeginChild("CollectibleList", ImVec2(ImGui::GetContentRegionAvail().x * 0.3f, 0), true);
+		if (ImGui::Button("Add Collectible"))
+		{
+			CollectibleDef newCollectible;
+			int newId = m_entityDb->RegisterCollectible(newCollectible);
+			if (newId != -1)
+			{
+				m_currentCollectibleDef = m_entityDb->GetMutableCollectible(newId);
+			}
+			SaveEntityDb();
+		}
+
+		if (ImGui::Button("Remove Collectible"))
+		{
+			std::vector<int> selectedIndices = GetSelectedIndices(selection, static_cast<int>(collectibles.size()));
+			std::reverse(selectedIndices.begin(), selectedIndices.end()); // remove from the end to avoid invalidating indices
+			for (int index : selectedIndices)
+			{
+				if (m_entityDb->UnregisterCollectible(index))
+				{
+					if (m_currentCollectibleDef == m_entityDb->GetMutableCollectible(index))
+					{
+						m_currentCollectibleDef = nullptr;
+					}
+				}
+			}
+			selection.Clear();
+			m_currentCollectibleDef = nullptr;
+			SaveEntityDb();
+		}
+
+		bool entitySelected = m_currentCollectibleDef != nullptr;
+		ToggleableButton("Duplicate Collectible", entitySelected, [&]()
+			{
+				CollectibleDef newCollectible = *m_currentCollectibleDef;
+				newCollectible.name += "_copy";
+				int newId = m_entityDb->RegisterCollectible(newCollectible);
+				if (newId != -1)
+				{
+					m_currentCollectibleDef = m_entityDb->GetMutableCollectible(newId);
+				}
+			});
+
+
+		const auto result = MultiSelectList(
+			static_cast<int>(collectibles.size()),
+			selection,
+			[&](int index) { return collectibles[index].name.c_str(); },
+			[&]() {}
+		);
+
+		if (result.focusedIndex >= 0 && result.focusedSelected)
+		{
+			m_currentEnemyDef = m_entityDb->GetMutableEnemy(result.focusedIndex);
+		}
+		else
+		{
+			ForFirstSelected(
+				selection,
+				static_cast<int>(collectibles.size()),
+				[&](int index)
+				{
+					m_currentCollectibleDef = m_entityDb->GetMutableCollectible(index);
+				});
+		}
+		ImGui::EndChild();
+
+		ImGui::SameLine();
+
+		ImGui::BeginChild("CollectibleDetails", ImVec2(ImGui::GetContentRegionAvail().x, 0), true);
+		if (m_currentCollectibleDef)
+		{
+			m_currentCollectibleDefDirty |= ImGui::InputText("Name", &m_currentCollectibleDef->name[0], m_currentCollectibleDef->name.length() + 1);
+			m_currentCollectibleDefDirty |= ImGui::DragFloat2("Size", &(m_currentCollectibleDef->size.x), 0.1f, 0.0f, 100.0f, "%.1f");
+			m_currentCollectibleDefDirty |= ImGui::DragFloat("Pickup Radius", &m_currentCollectibleDef->pickupRadius, 0.1f, 0.0f, 100.0f, "%.1f");
+			m_currentCollectibleDefDirty |= ImGui::DragFloat("Value", &m_currentCollectibleDef->amount, 0.1f, 0.0f, 10000.0f, "%.1f");
+
+			// texture selection, effect selection, etc. can be added here
+		}
+		else
+		{
+			ImGui::Text("Select a collectible to edit its details.");
+		}
+		ImGui::EndChild();
+
+		if (m_currentCollectibleDefDirty)
+		{
+			SaveEntityDb();
+			m_currentCollectibleDefDirty = false;
 		}
 	}
 

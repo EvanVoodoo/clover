@@ -1,0 +1,49 @@
+{
+  "collectibles": [],
+  "enemies": [
+    {
+      "ai": "",
+      "colliderHalfExtents": [
+        60.20000076293945,
+        54.20000076293945
+      ],
+      "health": 3.0,
+      "name": "Enemy",
+      "speed": 2.0,
+      "texture": ""
+    },
+    {
+      "ai": "",
+      "colliderHalfExtents": [
+        51.20000076293945,
+        51.20000076293945
+      ],
+      "health": 3.0,
+      "name": "Enemy_1",
+      "speed": 2.0,
+      "texture": ""
+    },
+    {
+      "ai": "",
+      "colliderHalfExtents": [
+        51.20000076293945,
+        51.20000076293945
+      ],
+      "health": 3.0,
+      "name": "Enem2\u0000\u0000",
+      "speed": 2.0,
+      "texture": ""
+    },
+    {
+      "ai": "",
+      "colliderHalfExtents": [
+        60.20000076293945,
+        51.20000076293945
+      ],
+      "health": 3.0,
+      "name": "Enemy_copy",
+      "speed": 2.0,
+      "texture": ""
+    }
+  ]
+}
