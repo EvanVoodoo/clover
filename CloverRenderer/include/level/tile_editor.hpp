@@ -5,6 +5,7 @@
 #include "level/tile.hpp"
 
 #include <memory>
+#include "spawner_database.hpp"
 
 namespace clvr
 {
@@ -39,6 +40,7 @@ namespace clvr
 		void DrawTileProperties();
 		void DrawTilesetPanel();
 		bool SpritePicker(TileDef& def);
+		bool SpawnerPicker(TileDef& def);
 		void SelectTile(TileID id);   // asks first if the draft has unsaved edits
 		void LoadDraft(TileID id);
 		void AddTile();
@@ -62,5 +64,6 @@ namespace clvr
 		std::string m_status;
 
 		std::shared_ptr<TileDatabase> m_tileDatabase = nullptr;
+		std::shared_ptr<SpawnerDatabase> m_spawnerDatabase = nullptr;
 	};
 }

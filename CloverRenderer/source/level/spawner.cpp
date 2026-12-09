@@ -15,7 +15,7 @@ namespace clvr
 		m_spawnFunctions[static_cast<int>(SpawnKind::Collectible)] = &SpawnCollectible;
 		
 		std::string error;
-		m_spawnerDb = std::make_unique<SpawnerDatabase>();
+		m_spawnerDb = std::make_shared<SpawnerDatabase>();
 		m_spawnerDb->LoadFromFile(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "spawners/spawners.json"), error);
 		if (!error.empty())
 		{
@@ -28,7 +28,7 @@ namespace clvr
 			}
 		}
 
-		m_entityDb = std::make_unique<EntityDatabase>();
+		m_entityDb = std::make_shared<EntityDatabase>();
 		m_entityDb->LoadFromFile(Engine.GetResourceManager()->GetPath(ResourceManager::Directory::Assets, "entities/entities.json"), error);
 		error = "";
 		if (!error.empty())

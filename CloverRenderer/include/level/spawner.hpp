@@ -30,6 +30,7 @@ namespace clvr
 		int priority = 25;
 		std::string title = "Spawner System";
 
+		std::shared_ptr<SpawnerDatabase> GetSpawnerDb() { return m_spawnerDb; }
 		std::shared_ptr<EntityDatabase> GetEntityDb() { return m_entityDb; }
 
 		void SpawnForRoom(Entity roomEntity, DirectX::XMFLOAT2 spawnPosition);
@@ -45,8 +46,8 @@ namespace clvr
 
 	private:
 		std::array<SpawnFn, 2> m_spawnFunctions;
-		std::unique_ptr<SpawnerDatabase> m_spawnerDb;
-		std::unique_ptr<EntityDatabase> m_entityDb;
+		std::shared_ptr<SpawnerDatabase> m_spawnerDb;
+		std::shared_ptr<EntityDatabase> m_entityDb;
 
 		enum class Tab { Spawners, Entities } m_currentTab = Tab::Spawners;
 		SpawnerData* m_currentSpawnerData = nullptr;

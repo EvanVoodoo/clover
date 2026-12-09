@@ -6,7 +6,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 1",
+        "spawnerName": "",
         "spriteCol": 0,
         "spriteRow": 0,
         "tileset": 0
@@ -19,7 +21,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 2",
+        "spawnerName": "",
         "spriteCol": 1,
         "spriteRow": 0,
         "tileset": 0
@@ -32,7 +36,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 3",
+        "spawnerName": "",
         "spriteCol": 2,
         "spriteRow": 0,
         "tileset": 0
@@ -45,7 +51,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 4",
+        "spawnerName": "",
         "spriteCol": 0,
         "spriteRow": 1,
         "tileset": 0
@@ -58,7 +66,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 5",
+        "spawnerName": "",
         "spriteCol": 1,
         "spriteRow": 1,
         "tileset": 0
@@ -71,7 +81,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 6",
+        "spawnerName": "",
         "spriteCol": 2,
         "spriteRow": 1,
         "tileset": 0
@@ -84,7 +96,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 7",
+        "spawnerName": "",
         "spriteCol": 0,
         "spriteRow": 2,
         "tileset": 0
@@ -97,7 +111,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 8",
+        "spawnerName": "",
         "spriteCol": 1,
         "spriteRow": 2,
         "tileset": 0
@@ -110,7 +126,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 9",
+        "spawnerName": "",
         "spriteCol": 2,
         "spriteRow": 2,
         "tileset": 0
@@ -123,7 +141,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 10",
+        "spawnerName": "",
         "spriteCol": 29,
         "spriteRow": 9,
         "tileset": 1
@@ -136,7 +156,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 11",
+        "spawnerName": "",
         "spriteCol": 35,
         "spriteRow": 11,
         "tileset": 1
@@ -149,7 +171,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 12",
+        "spawnerName": "",
         "spriteCol": 33,
         "spriteRow": 0,
         "tileset": 1
@@ -162,7 +186,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 13",
+        "spawnerName": "",
         "spriteCol": 37,
         "spriteRow": 1,
         "tileset": 1
@@ -175,7 +201,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 14",
+        "spawnerName": "",
         "spriteCol": 35,
         "spriteRow": 0,
         "tileset": 1
@@ -188,7 +216,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Framed_Door",
+        "spawnerName": "",
         "spriteCol": 39,
         "spriteRow": 2,
         "tileset": 1
@@ -201,7 +231,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Open_Framed_Door",
+        "spawnerName": "",
         "spriteCol": 32,
         "spriteRow": 4,
         "tileset": 1
@@ -214,7 +246,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Locked_Framed_Door",
+        "spawnerName": "",
         "spriteCol": 39,
         "spriteRow": 0,
         "tileset": 1
@@ -227,7 +261,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Logs",
+        "spawnerName": "",
         "spriteCol": 53,
         "spriteRow": 22,
         "tileset": 1
@@ -240,7 +276,9 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 19",
+        "spawnerName": "",
         "spriteCol": 14,
         "spriteRow": 8,
         "tileset": 1
@@ -253,12 +291,44 @@
         "blocksProjectiles": false,
         "contactDamage": 0,
         "destructible": false,
+        "kind": 0,
         "name": "Tile 20",
+        "spawnerName": "",
         "spriteCol": 35,
         "spriteRow": 9,
         "tileset": 1
       },
       "id": 20
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "kind": 1,
+        "name": "Tile 21",
+        "spawnerName": "New Spawner_1",
+        "spriteCol": -1,
+        "spriteRow": -1,
+        "tileset": 1
+      },
+      "id": 21
+    },
+    {
+      "definition": {
+        "blocksMovement": false,
+        "blocksProjectiles": false,
+        "contactDamage": 0,
+        "destructible": false,
+        "kind": 0,
+        "name": "Tile 22",
+        "spawnerName": "",
+        "spriteCol": -1,
+        "spriteRow": -1,
+        "tileset": 0
+      },
+      "id": 22
     }
   ],
   "tilesets": [

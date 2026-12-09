@@ -5,6 +5,7 @@
 #include <vector>
 #include "spawner_common.hpp"
 #include <nlohmann/json.hpp>
+#include "common.hpp"
 
 namespace clvr
 {

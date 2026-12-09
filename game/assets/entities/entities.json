@@ -1,5 +1,17 @@
 {
-  "collectibles": [],
+  "collectibles": [
+    {
+      "amount": 1.0,
+      "effect": "",
+      "name": "Collectible",
+      "pickupRadius": 64.0,
+      "size": [
+        64.0,
+        64.0
+      ],
+      "texture": ""
+    }
+  ],
   "enemies": [
     {
       "ai": "",
@@ -42,6 +54,17 @@
       ],
       "health": 3.0,
       "name": "Enemy_copy",
+      "speed": 2.0,
+      "texture": ""
+    },
+    {
+      "ai": "",
+      "colliderHalfExtents": [
+        51.20000076293945,
+        51.20000076293945
+      ],
+      "health": 3.0,
+      "name": "Enemy_2",
       "speed": 2.0,
       "texture": ""
     }

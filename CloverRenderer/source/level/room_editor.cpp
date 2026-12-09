@@ -207,7 +207,7 @@ namespace clvr
 			case LayerKind::Gameplay:
 				return &m_currentRoom.gameplayLayer;
 			case LayerKind::Spawn:
-				return nullptr; // handled by the spawn tool, different ID type
+				return &m_currentRoom.spawnLayer;
 		}
 		return nullptr;
 	}
@@ -878,178 +878,104 @@ namespace clvr
 
 	void RoomEditor::TilePalette()
 	{
-		// Use regular tile palette for everything that isn't the spawn layer
-		if (m_activeLayer.kind != LayerKind::Spawn)
+		if (!m_tileDatabase)
 		{
-			if (!m_tileDatabase)
-			{
-				ImGui::TextDisabled("Tile database not loaded");
-				return;
-			}
-
-			const auto& tiles = m_tileDatabase->All();
-
-			// The brush can point at a tile that was removed in the Tiles Editor
-			if (m_brushTile != 0 && !m_tileDatabase->Get(m_brushTile))
-				m_brushTile = tiles.empty() ? TileID(0) : tiles.begin()->first;
-
-			if (m_brushTile == 0)
-				ImGui::TextUnformatted("Brush: empty (eraser)");
-			else
-				ImGui::Text("Brush: %u %s", static_cast<unsigned>(m_brushTile), m_tileDatabase->Get(m_brushTile)->name.c_str());
-
-			ImGui::BeginChild("TilePalette", ImVec2(0, 0), ImGuiChildFlags_Borders);
-
-			constexpr float kCell = 28.0f;
-			constexpr float kGap = 2.0f;
-			const float avail = ImGui::GetContentRegionAvail().x;
-			const int columns = (std::max)(1, static_cast<int>((avail + kGap) / (kCell + kGap)));
-
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(kGap, kGap));
-			ImDrawList* dl = ImGui::GetWindowDrawList();
-
-			auto selectBrush = [&](TileID id) {
-				m_brushTile = id;
-				if (m_tool == PaintTool::Erase && id != 0)
-					m_tool = PaintTool::Draw; // picking a tile means you want to paint it
-				};
-
-			// Cell 0 is always the eraser (tile ID 0)
-			int index = 0;
-			{
-				ImGui::PushID(0);
-				if (ImGui::InvisibleButton("##empty", ImVec2(kCell, kCell)))
-					selectBrush(0);
-
-				const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-				dl->AddRectFilled(a, b, IM_COL32(40, 40, 45, 255));
-				dl->AddLine(a, b, IM_COL32(200, 80, 80, 255), 2.0f);
-				dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, a.y), IM_COL32(200, 80, 80, 255), 2.0f);
-				if (m_brushTile == 0)
-					dl->AddRect(a, b, IM_COL32(255, 220, 60, 255), 0.0f, 0, 2.0f);
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("Empty (eraser)");
-				ImGui::PopID();
-			}
-			++index;
-
-			for (const auto& [id, def] : tiles) // ascending by ID
-			{
-				if ((index % columns) != 0)
-					ImGui::SameLine();
-
-				ImGui::PushID(static_cast<int>(id));
-				if (ImGui::InvisibleButton("##tile", ImVec2(kCell, kCell)))
-					selectBrush(id);
-
-				const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-				DrawTileImage(dl, a, b, &def, *m_tileDatabase, id, 255);
-
-				if (id == m_brushTile)
-					dl->AddRect(a, b, IM_COL32(255, 220, 60, 255), 0.0f, 0, 2.0f);
-				else if (ImGui::IsItemHovered())
-					dl->AddRect(a, b, IM_COL32(255, 255, 255, 160));
-
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%u: %s", static_cast<unsigned>(id), def.name.c_str());
-
-				ImGui::PopID();
-				++index;
-			}
-
-			ImGui::PopStyleVar();
-			ImGui::EndChild();
+			ImGui::TextDisabled("Tile database not loaded");
 			return;
 		}
-		else if (m_activeLayer.kind == LayerKind::Spawn)
+
+		const TileKind wanted = (m_activeLayer.kind == LayerKind::Spawn) ? TileKind::Spawner
+			: TileKind::Normal;
+
+		const auto& tiles = m_tileDatabase->All();
+
+		auto firstOfKind = [&]() {
+			for (const auto& [id, def] : tiles)
+				if (def.kind == wanted) return id;
+			return TileID(0);
+		};
+		// The brush can point at a tile that was removed in the Tiles Editor
+		if (m_brushTile != 0)
 		{
-			if (!m_entityDb)
-			{
-				m_entityDb = Engine.GetECS()->GetSystem<SpawnerSystem>().GetEntityDb();
-				if (!m_entityDb)
-				{
-					ImGui::TextDisabled("Entity database not loaded");
-					return;
-				}
-			}
-
-
-			// TODO: Same logic as tile palette but with enemies ad collectibles
-			// Make sure to pick one or the other, then display (ImGui tabs???)
-			const auto& tiles = m_entityDb->AllEnemies();
-
-			// The brush can point at a tile that was removed in the Tiles Editor
-			if (m_brushTile != 0 && !m_tileDatabase->Get(m_brushTile))
-				m_brushTile = tiles.empty() ? TileID(0) : tiles.begin()->first;
-
-			if (m_brushTile == 0)
-				ImGui::TextUnformatted("Brush: empty (eraser)");
-			else
-				ImGui::Text("Brush: %u %s", static_cast<unsigned>(m_brushTile), m_tileDatabase->Get(m_brushTile)->name.c_str());
-
-			ImGui::BeginChild("TilePalette", ImVec2(0, 0), ImGuiChildFlags_Borders);
-
-			constexpr float kCell = 28.0f;
-			constexpr float kGap = 2.0f;
-			const float avail = ImGui::GetContentRegionAvail().x;
-			const int columns = (std::max)(1, static_cast<int>((avail + kGap) / (kCell + kGap)));
-
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(kGap, kGap));
-			ImDrawList* dl = ImGui::GetWindowDrawList();
-
-			auto selectBrush = [&](TileID id) {
-				m_brushTile = id;
-				if (m_tool == PaintTool::Erase && id != 0)
-					m_tool = PaintTool::Draw; // picking a tile means you want to paint it
-				};
-
-			// Cell 0 is always the eraser (tile ID 0)
-			int index = 0;
-			{
-				ImGui::PushID(0);
-				if (ImGui::InvisibleButton("##empty", ImVec2(kCell, kCell)))
-					selectBrush(0);
-
-				const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-				dl->AddRectFilled(a, b, IM_COL32(40, 40, 45, 255));
-				dl->AddLine(a, b, IM_COL32(200, 80, 80, 255), 2.0f);
-				dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, a.y), IM_COL32(200, 80, 80, 255), 2.0f);
-				if (m_brushTile == 0)
-					dl->AddRect(a, b, IM_COL32(255, 220, 60, 255), 0.0f, 0, 2.0f);
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("Empty (eraser)");
-				ImGui::PopID();
-			}
-			++index;
-
-			for (const auto& [id, def] : tiles) // ascending by ID
-			{
-				if ((index % columns) != 0)
-					ImGui::SameLine();
-
-				ImGui::PushID(static_cast<int>(id));
-				if (ImGui::InvisibleButton("##tile", ImVec2(kCell, kCell)))
-					selectBrush(id);
-
-				const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-				DrawTileImage(dl, a, b, &def, *m_tileDatabase, id, 255);
-
-				if (id == m_brushTile)
-					dl->AddRect(a, b, IM_COL32(255, 220, 60, 255), 0.0f, 0, 2.0f);
-				else if (ImGui::IsItemHovered())
-					dl->AddRect(a, b, IM_COL32(255, 255, 255, 160));
-
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%u: %s", static_cast<unsigned>(id), def.name.c_str());
-
-				ImGui::PopID();
-				++index;
-			}
-
-			ImGui::PopStyleVar();
-			ImGui::EndChild();
-			return;
+			const TileDef* cur = m_tileDatabase->Get(m_brushTile);
+			if (!cur || cur->kind != wanted)
+				m_brushTile = firstOfKind();
 		}
+
+		if (m_brushTile == 0)
+			ImGui::TextUnformatted("Brush: empty (eraser)");
+		else
+			ImGui::Text("Brush: %u %s", static_cast<unsigned>(m_brushTile), m_tileDatabase->Get(m_brushTile)->name.c_str());
+
+		ImGui::BeginChild("TilePalette", ImVec2(0, 0), ImGuiChildFlags_Borders);
+
+		constexpr float kCell = 28.0f;
+		constexpr float kGap = 2.0f;
+		const float avail = ImGui::GetContentRegionAvail().x;
+		const int columns = (std::max) (1, static_cast<int>((avail + kGap) / (kCell + kGap)));
+
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(kGap, kGap));
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+
+		auto selectBrush = [&](TileID id) {
+			m_brushTile = id;
+			if (m_tool == PaintTool::Erase && id != 0)
+				m_tool = PaintTool::Draw; // picking a tile means you want to paint it
+		};
+
+		// Cell 0 is always the eraser (tile ID 0)
+		int index = 0;
+		{
+			ImGui::PushID(0);
+			if (ImGui::InvisibleButton("##empty", ImVec2(kCell, kCell)))
+				selectBrush(0);
+
+			const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+			dl->AddRectFilled(a, b, IM_COL32(40, 40, 45, 255));
+			dl->AddLine(a, b, IM_COL32(200, 80, 80, 255), 2.0f);
+			dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, a.y), IM_COL32(200, 80, 80, 255), 2.0f);
+			if (m_brushTile == 0)
+				dl->AddRect(a, b, IM_COL32(255, 220, 60, 255), 0.0f, 0, 2.0f);
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("Empty (eraser)");
+			ImGui::PopID();
+		}
+		++index;
+
+		for (const auto& [id, def] : tiles) // ascending by ID
+		{
+			if (def.kind != wanted)
+				continue;
+
+			if ((index % columns) != 0)
+				ImGui::SameLine();
+
+			ImGui::PushID(static_cast<int>(id));
+			if (ImGui::InvisibleButton("##tile", ImVec2(kCell, kCell)))
+				selectBrush(id);
+
+			const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+			DrawTileImage(dl, a, b, &def, *m_tileDatabase, id, 255);
+
+			if (id == m_brushTile)
+				dl->AddRect(a, b, IM_COL32(255, 220, 60, 255), 0.0f, 0, 2.0f);
+			else if (ImGui::IsItemHovered())
+				dl->AddRect(a, b, IM_COL32(255, 255, 255, 160));
+
+			if (ImGui::IsItemHovered())
+			{
+				if (def.kind == TileKind::Spawner)
+					ImGui::SetTooltip("%u: %s (%s)", static_cast<unsigned>(id), def.name.c_str(), def.spawnerName.c_str());
+				else
+					ImGui::SetTooltip("%u: %s", static_cast<unsigned>(id), def.name.c_str());
+			}
+
+			ImGui::PopID();
+			++index;
+		}
+
+		ImGui::PopStyleVar();
+		ImGui::EndChild();
 	}
 
 	const char* RoomEditor::PaintBlockedReason() const
@@ -1068,7 +994,9 @@ namespace clvr
 					return "Active layer is hidden";
 				break;
 			case LayerKind::Spawn:
-				return "Spawn painting isn't available yet"; // needs its own palette (SpawnID)
+				if (!m_showSpawns)
+					return "Spawn painting isn't available yet"; // needs its own palette (SpawnID)
+				break;
 		}
 		return nullptr;
 	}
@@ -1082,6 +1010,14 @@ namespace clvr
 	// The only function that writes to a grid while editing.
 	void RoomEditor::SetCell(Grid<TileID>& g, int x, int y, TileID id)
 	{
+		if (id != 0)
+		{
+			const TileDef* def = m_tileDatabase->Get(id);
+			const TileKind needed = (m_activeLayer.kind == LayerKind::Spawn) ? TileKind::Spawner
+				: TileKind::Normal;
+			if (!def || def->kind != needed)
+				return;
+		}
 		if (!g.InBounds(x, y) || g.At(x, y) == id)
 			return;
 		g.At(x, y) = id;

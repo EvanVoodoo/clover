@@ -7,6 +7,7 @@
 #include <iterator>
 #include "level/tile.hpp"
 #include <rendering/renderer.hpp>
+#include <level/spawner.hpp>
 
 namespace clvr
 {
@@ -224,13 +225,38 @@ namespace clvr
 		ImGui::Separator();
 
 		bool changed = false;
-		changed |= InputString("Name", m_draft.name);
-		changed |= SpritePicker(m_draft);
-		changed |= ImGui::Checkbox("Blocks movement", &m_draft.blocksMovement);
-		changed |= ImGui::Checkbox("Blocks projectiles", &m_draft.blocksProjectiles);
-		changed |= ImGui::Checkbox("Destructible", &m_draft.destructible);
-		changed |= ImGui::InputInt("Contact damage", &m_draft.contactDamage);
-		m_draft.contactDamage = (std::max) (0, m_draft.contactDamage);
+		if (ImGui::BeginCombo("Kind", m_draft.kind == TileKind::Normal ? "Normal" : "Spawner"))
+		{
+			if (ImGui::Selectable("Normal", m_draft.kind == TileKind::Normal))
+			{
+				m_draft.kind = TileKind::Normal;
+				changed = true;
+			}
+			if (ImGui::Selectable("Spawner", m_draft.kind == TileKind::Spawner))
+			{
+				m_draft.kind = TileKind::Spawner;
+				changed = true;
+			}
+			ImGui::EndCombo();
+		}
+		switch (m_draft.kind)
+		{
+			case TileKind::Normal:
+				ImGui::TextDisabled("This tile is a normal tile that can be placed in visual or gameplay layers.");
+				changed |= InputString("Name", m_draft.name);
+				changed |= SpritePicker(m_draft);
+				changed |= ImGui::Checkbox("Blocks movement", &m_draft.blocksMovement);
+				changed |= ImGui::Checkbox("Blocks projectiles", &m_draft.blocksProjectiles);
+				changed |= ImGui::Checkbox("Destructible", &m_draft.destructible);
+				changed |= ImGui::InputInt("Contact damage", &m_draft.contactDamage);
+				m_draft.contactDamage = (std::max) (0, m_draft.contactDamage);
+				break;
+			case TileKind::Spawner:
+				ImGui::TextDisabled("This tile is a spawner tile that can be placed in spawn layers.");
+				changed |= InputString("Spawner Name", m_draft.name);
+				changed |= SpawnerPicker(m_draft);
+				break;
+		}
 
 		if (changed)
 			m_draftDirty = true;
@@ -435,6 +461,60 @@ namespace clvr
 			}
 			ImGui::EndPopup();
 		}
+		return changed;
+	}
+
+	bool TilesEditor::SpawnerPicker(TileDef& def)
+	{
+		if (!m_spawnerDatabase)
+		{
+			m_spawnerDatabase = Engine.GetECS()->GetSystem<SpawnerSystem>().GetSpawnerDb();
+			if (!m_spawnerDatabase)
+			{
+				ImGui::TextDisabled("Spawner database not loaded");
+				return false;
+			}
+		}
+		bool changed = false;
+
+		// Spawner
+		const bool missing = !def.spawnerName.empty() && m_spawnerDatabase->FindId(def.spawnerName) < 0;
+
+		const std::string preview = def.spawnerName.empty() ? "Select spawner..."
+			: missing ? def.spawnerName + " (missing)"
+			: def.spawnerName;
+
+		if (missing)
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(230, 90, 90, 255));
+		const bool open = ImGui::BeginCombo("Spawner", preview.c_str());
+		if (missing)
+			ImGui::PopStyleColor();
+
+		if (open)
+		{
+			for (const SpawnerData& d : m_spawnerDatabase->All())
+			{
+				const bool selected = (d.name == def.spawnerName);
+				const std::string label = d.name + (d.kind == SpawnKind::Enemy ? "  [enemy]" : "  [collectible]");
+
+				if (ImGui::Selectable(label.c_str(), selected) && !selected)
+				{
+					// Keep auto-generated tile names in sync, but leave custom names alone
+					if (def.name.empty() || def.name == "Spawner_" + def.spawnerName)
+						def.name = "Spawner_" + d.name;
+
+					def.spawnerName = d.name;
+					changed = true;
+				}
+				if (selected)
+					ImGui::SetItemDefaultFocus();
+			}
+			ImGui::EndCombo();
+		}
+
+		if (def.spawnerName.empty())
+			ImGui::TextColored(ImVec4(0.9f, 0.7f, 0.2f, 1.0f), "Assign a spawner to this tile.");
+
 		return changed;
 	}
 

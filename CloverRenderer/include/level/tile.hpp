@@ -46,6 +46,9 @@ namespace clvr
 	};
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TilesetInfo, name, path, tileSize, spacing, margin)
 
+	enum class TileKind : std::uint8_t { Normal, Spawner };
+	//NLOHMANN
+
 	struct TileDef {
 		std::string name; 
 		TilesetID tileset = 0;
@@ -55,8 +58,10 @@ namespace clvr
 		bool blocksProjectiles = false;
 		bool destructible = false;
 		int contactDamage = 0;
+		TileKind kind = TileKind::Normal;
+		std::string spawnerName; // optional, for spawn tiles only
 	};
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TileDef, name, tileset, spriteCol, spriteRow, blocksMovement, blocksProjectiles, destructible, contactDamage)
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TileDef, name, tileset, spriteCol, spriteRow, blocksMovement, blocksProjectiles, destructible, contactDamage, kind, spawnerName)
 
 	struct SpriteRef
 	{

@@ -395,6 +395,13 @@ namespace clvr {
 					if (!def)
 						continue;
 
+					if (def->kind == TileKind::Spawner)
+					{
+						// TODO: Handle spawner tiles differently
+						// For now, just skip them in the visual layer
+						continue;
+					}
+
 					// Row 0 is the top of the file, so flip y if your world is y-up
 					const XMFLOAT2 localPos{ (x - halfW - 0.5f) * tileSize, (halfH - y + 0.5f) * tileSize };
 					const float rotation = 0.0f; // or get from tileDef if it has a rotation property

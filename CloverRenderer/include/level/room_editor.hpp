@@ -2,6 +2,7 @@
 
 #include "core/ecs.hpp"
 #include "level/room.hpp"
+#include "level/spawner_database.hpp"
 #include "core/editor_window.hpp"
 #include <vector>
 #include <resources/resource_manager.hpp>
@@ -72,7 +73,7 @@ namespace clvr
 
 		std::shared_ptr<TileDatabase> m_tileDatabase = nullptr;
 		std::shared_ptr<BackdropDatabase> m_backdropDatabase = nullptr;
-		std::shared_ptr<EntityDatabase> m_entityDb = nullptr;
+		std::shared_ptr<SpawnerDatabase> m_spawnerDatabase = nullptr;
 
 		RoomData m_currentRoom;
 		LayerSelection m_activeLayer;
