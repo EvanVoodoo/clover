@@ -30,6 +30,8 @@ namespace clvr
 		int priority = 25;
 		std::string title = "Spawner System";
 
+		std::shared_ptr<EntityDatabase> GetEntityDb() { return m_entityDb; }
+
 		void SpawnForRoom(Entity roomEntity, DirectX::XMFLOAT2 spawnPosition);
 
 	protected:

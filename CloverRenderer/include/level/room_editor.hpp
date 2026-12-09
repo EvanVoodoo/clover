@@ -72,6 +72,7 @@ namespace clvr
 
 		std::shared_ptr<TileDatabase> m_tileDatabase = nullptr;
 		std::shared_ptr<BackdropDatabase> m_backdropDatabase = nullptr;
+		std::shared_ptr<EntityDatabase> m_entityDb = nullptr;
 
 		RoomData m_currentRoom;
 		LayerSelection m_activeLayer;
