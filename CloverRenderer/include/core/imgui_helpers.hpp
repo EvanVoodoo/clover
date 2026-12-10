@@ -58,8 +58,14 @@ namespace clvr {
 
         for (int n = 0; n < itemCount; n++)
         {
+            const char* label = getLabel(n);          // call once
+            const bool empty = (label == nullptr || label[0] == '\0');
+
+            ImGui::PushID(n);
             ImGui::SetNextItemSelectionUserData(n);
-            ImGui::Selectable(getLabel(n), selection.Contains(static_cast<ImGuiID>(n)));
+            ImGui::Selectable(empty ? "(unnamed)" : label,
+                              selection.Contains(static_cast<ImGuiID>(n)));
+            ImGui::PopID();
 
 			insert();
         }

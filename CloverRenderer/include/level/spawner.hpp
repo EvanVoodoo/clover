@@ -49,6 +49,10 @@ namespace clvr
 		std::shared_ptr<SpawnerDatabase> m_spawnerDb;
 		std::shared_ptr<EntityDatabase> m_entityDb;
 
+		std::string m_nameEdit;
+		int m_nameEditForId = -1;
+
+		bool m_addPoolEntryPopup = false;
 		enum class Tab { Spawners, Entities } m_currentTab = Tab::Spawners;
 		SpawnerData* m_currentSpawnerData = nullptr;
 		bool m_currentSpawnerDataDirty = false;

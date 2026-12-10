@@ -30,7 +30,7 @@ namespace clvr
 				{ "name", d.name },
 				{ "kind", KindToString(d.kind) },
 				{ "pool", std::move(pool) }
-							   });
+			});
 		}
 		return { { "spawners", std::move(spawners) } };
 	}

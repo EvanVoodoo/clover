@@ -489,6 +489,8 @@ namespace clvr
 			
 			// Change the door tiles of the current room to open doors if the room is cleared
 			OpenDoors();
+			// Set the current room to cleared if the timer has exceeded 5 seconds
+			ClearRoom(m_currentRoom);
 		}
 		// TEST: wait 5 seconds, update current room to cleared
 		if (m_roomTimer > 5.f)
@@ -607,7 +609,7 @@ namespace clvr
 		m_currentRoom = nextCell;
 		m_roomTimer = 0.f;
 		m_runtimeStates.At(m_currentRoom.x, m_currentRoom.y).isDirty = false;
-		VisitRoom(nextCell);
+		VisitRoom(m_currentRoom);
 	}
 
 	void DungeonRuntime::UpdateRoomEntity(Entity newRoomEntity)

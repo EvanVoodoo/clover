@@ -57,11 +57,13 @@ namespace clvr
 		bool blocksMovement = false;
 		bool blocksProjectiles = false;
 		bool destructible = false;
+		bool occludesLight = false;
 		int contactDamage = 0;
 		TileKind kind = TileKind::Normal;
 		std::string spawnerName; // optional, for spawn tiles only
+		int spawnerId = -1; // optional, for spawn tiles only
 	};
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TileDef, name, tileset, spriteCol, spriteRow, blocksMovement, blocksProjectiles, destructible, contactDamage, kind, spawnerName)
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TileDef, name, tileset, spriteCol, spriteRow, blocksMovement, blocksProjectiles, destructible, contactDamage, kind, spawnerName, spawnerId)
 
 	struct SpriteRef
 	{

@@ -120,6 +120,8 @@ namespace clvr
 		std::string title = "Dungeon Runtime System";
 
 		CellCoord GetCurrentRoom() const { return m_currentRoom; }
+		const RuntimeState& GetRuntimeState(CellCoord cell) const { return m_runtimeStates.At(cell.x, cell.y); }
+		RuntimeState& GetRuntimeStateMutable(CellCoord cell) { return m_runtimeStates.At(cell.x, cell.y); }
 		void MoveToRoom(CellCoord newRoom, DoorType doorDir, Entity player = entt::null);
 		void UpdateRoomEntity(Entity newRoomEntity);
 

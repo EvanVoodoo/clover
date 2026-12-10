@@ -248,6 +248,7 @@ namespace clvr
 				changed |= ImGui::Checkbox("Blocks movement", &m_draft.blocksMovement);
 				changed |= ImGui::Checkbox("Blocks projectiles", &m_draft.blocksProjectiles);
 				changed |= ImGui::Checkbox("Destructible", &m_draft.destructible);
+				changed |= ImGui::Checkbox("Occludes light", &m_draft.occludesLight);
 				changed |= ImGui::InputInt("Contact damage", &m_draft.contactDamage);
 				m_draft.contactDamage = (std::max) (0, m_draft.contactDamage);
 				break;
@@ -478,11 +479,11 @@ namespace clvr
 		bool changed = false;
 
 		// Spawner
-		const bool missing = !def.spawnerName.empty() && m_spawnerDatabase->FindId(def.spawnerName) < 0;
+		const SpawnerData* spawner = m_spawnerDatabase->Get(def.spawnerId);
+		const bool missing = spawner == nullptr;
+		const std::string spawnerName = missing ? "" : spawner->name;
 
-		const std::string preview = def.spawnerName.empty() ? "Select spawner..."
-			: missing ? def.spawnerName + " (missing)"
-			: def.spawnerName;
+		const std::string preview = spawnerName.empty() ? "(none)" : spawnerName;
 
 		if (missing)
 			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(230, 90, 90, 255));
@@ -492,27 +493,31 @@ namespace clvr
 
 		if (open)
 		{
+			int imguiId = 0;
 			for (const SpawnerData& d : m_spawnerDatabase->All())
 			{
-				const bool selected = (d.name == def.spawnerName);
+				const bool selected = (d.name == spawnerName);
 				const std::string label = d.name + (d.kind == SpawnKind::Enemy ? "  [enemy]" : "  [collectible]");
+				const bool empty = d.name.empty();
 
-				if (ImGui::Selectable(label.c_str(), selected) && !selected)
+				ImGui::PushID(imguiId++);
+				if (ImGui::Selectable(empty ? "(unnamed)" : label.c_str(), selected) && !selected)
 				{
 					// Keep auto-generated tile names in sync, but leave custom names alone
-					if (def.name.empty() || def.name == "Spawner_" + def.spawnerName)
+					if (def.name.empty() || def.name == "Spawner_" + spawnerName)
 						def.name = "Spawner_" + d.name;
 
-					def.spawnerName = d.name;
+					def.spawnerId = m_spawnerDatabase->FindId(d.name);
 					changed = true;
 				}
 				if (selected)
 					ImGui::SetItemDefaultFocus();
+				ImGui::PopID();
 			}
 			ImGui::EndCombo();
 		}
 
-		if (def.spawnerName.empty())
+		if (spawnerName.empty())
 			ImGui::TextColored(ImVec4(0.9f, 0.7f, 0.2f, 1.0f), "Assign a spawner to this tile.");
 
 		return changed;

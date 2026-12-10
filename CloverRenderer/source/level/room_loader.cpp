@@ -26,6 +26,8 @@
 #include <physics/world.hpp>
 #include <physics/world_helpers.hpp>
 #include <level/door_sensor_command.hpp>
+#include <level/spawner_common.hpp>
+#include <level/spawner.hpp>
 
 namespace clvr {
 	RoomLoader::RoomLoader() 
@@ -178,7 +180,7 @@ namespace clvr {
 		}
 	}
 
-	void RoomLoader::SpawnDoor(Entity root, XMFLOAT2 halfExtents, DoorType door, const RoomData& roomData)
+	void RoomLoader::SpawnDoor(Entity root, XMFLOAT2 halfExtents, DoorType door, const RoomData& roomData, const RuntimeState& roomState)
 	{
 		auto ecs = Engine.GetECS();
 		Entity doorEntity = ecs->CreateEntity();
@@ -191,8 +193,9 @@ namespace clvr {
 
 		DoorComponent& doorComp = ecs->CreateComponent<DoorComponent>(doorEntity);
 
-		// TODO: Determine if the door should be locked or unlocked based on the room's runtime state. For now, default to unlocked.
+		// Determine if the door should be locked or unlocked based on the room's runtime state. For now, default to unlocked.
 		bool closed = true;
+		closed = !roomState.isCleared; // if the room is cleared, the door should be open (not closed)
 
 		if (closed)
 		{
@@ -330,7 +333,7 @@ namespace clvr {
 		s.uvRect = { ref.uv0.x, ref.uv0.y, ref.uv1.x - ref.uv0.x, ref.uv1.y - ref.uv0.y };
 		s.pivot = { 0.5f, 0.5f };
 		s.rotation = 0.0f;
-		s.isOccluder = false;
+		s.isOccluder = tileDef.occludesLight;
 
 		// Assign the render layer here (see below)
 		auto& renderer = Engine.GetECS()->GetSystem<Renderer>();
@@ -346,6 +349,21 @@ namespace clvr {
 			collider.category = CollisionFilters::CollisionCategory::Obstacle;
 		}
 
+		return true;
+	}
+
+	bool RoomLoader::PlaceSpawner(Entity roomTransform, XMFLOAT2 localPos, int spawnerId)
+	{
+		if (spawnerId < 0)
+			return false;
+		auto& ecs = Engine.GetECSRef();
+		Entity spawnerEntity = ecs.CreateEntity();
+		auto& transform = ecs.CreateComponent<Transform>(spawnerEntity);
+		transform.SetParent(roomTransform, spawnerEntity);
+		transform.position = localPos;
+		transform.name = "Spawner_" + std::to_string(spawnerId);
+		auto& spawnerComp = ecs.CreateComponent<SpawnerComponent>(spawnerEntity);
+		spawnerComp.dataId = spawnerId;
 		return true;
 	}
 
@@ -415,6 +433,29 @@ namespace clvr {
 			}
 		}
 
+		// spawn layer
+
+		SpawnerSystem& spawnerSystem = Engine.GetECS()->GetSystem<SpawnerSystem>();
+		for (int y = 0; y < room.height; ++y)
+		{
+			for (int x = 0; x < room.width; ++x)
+			{
+				const TileID id = room.spawnLayer.At(x, y);
+				if (id == 0)
+					continue;
+				const TileDef* def = tileDb->Get(id);
+				if (!def || def->kind != TileKind::Spawner)
+					continue;
+				const XMFLOAT2 localPos{ (x - halfW - 0.5f) * tileSize, (halfH - y + 0.5f) * tileSize };
+				int spawnerId = spawnerSystem.GetSpawnerDb()->FindId(def->spawnerName);
+				if (PlaceSpawner(root, localPos, spawnerId))
+				{
+					// Spawning successful
+				}
+				else return result; // Spawning failed
+			}
+		}
+
 		// create room colliders
 		const float left   = (-halfW - 1.5f) * tileSize;
 		const float right = (room.width - 1 - halfW + 0.5f) * tileSize;
@@ -436,14 +477,15 @@ namespace clvr {
 				continue;
 
 			const RoomData& nextRoom = dungeonRuntime.GetNextRoomData(cellCoord, d);
+			const RuntimeState& roomState = dungeonRuntime.GetRuntimeState(cellCoord);
 			// if current room is normal, spawn next room's door; if current room is special, spawn current room's door
 			if (cell.type == RoomType::Normal)
 			{
-				SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, d, nextRoom);
+				SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, d, nextRoom, roomState);
 			}
 			else
 			{
-				SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, d, room);
+				SpawnDoor(root, { tileSize * 0.5f, tileSize * 0.5f }, d, room, roomState);
 			}
 		}
 

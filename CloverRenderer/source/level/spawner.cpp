@@ -150,6 +150,12 @@ namespace clvr
 
 	void SpawnerSystem::SpawnerPanel()
 	{
+		if (m_currentSpawnerDataDirty)
+		{
+			SaveSpawnerDb();
+			m_currentSpawnerDataDirty = false;
+		}
+
 		std::vector<SpawnerData> spawnerList = m_spawnerDb->All();
 		static ImGuiSelectionBasicStorage selection;
 
@@ -230,10 +236,43 @@ namespace clvr
 		ImGui::BeginChild("SpawnerDetails", ImVec2(ImGui::GetContentRegionAvail().x, 0), true);
 		if (m_currentSpawnerData)
 		{
-			if (ImGui::InputText("Name", &m_currentSpawnerData->name[0], m_currentSpawnerData->name.length() + 1))
+			const int id = m_spawnerDb->FindId(m_currentSpawnerData->name);
+
+			// Reload the edit buffer when a different spawner is selected
+			if (m_nameEditForId != id)
 			{
-				m_currentSpawnerDataDirty = true;
+				m_nameEdit = m_currentSpawnerData->name;
+				m_nameEditForId = id;
 			}
+
+			char buf[128];
+			strncpy_s(buf, m_nameEdit.c_str(), _TRUNCATE);
+
+			const bool taken = m_nameEdit != m_currentSpawnerData->name
+				&& m_spawnerDb->FindId(m_nameEdit) >= 0;
+
+			if (taken)
+				ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(230, 90, 90, 255));
+			if (ImGui::InputText("Name", buf, sizeof(buf)))
+				m_nameEdit = buf;                          // only edits the buffer
+			if (taken)
+				ImGui::PopStyleColor();
+
+			// Apply the rename once, when the user finishes editing
+			if (ImGui::IsItemDeactivatedAfterEdit())
+			{
+				const std::string oldName = m_currentSpawnerData->name;
+
+				if (!m_nameEdit.empty() && m_nameEdit != oldName && m_spawnerDb->Rename(id, m_nameEdit))
+				{
+					m_currentSpawnerDataDirty = true;
+				}
+				else
+				{
+					m_nameEdit = oldName;   // empty, unchanged or taken: revert
+				}
+			}
+
 			if (ImGui::BeginCombo("Kind", m_currentSpawnerData->kind == SpawnKind::Enemy ? "Enemy" : "Collectible"))
 			{
 				if (ImGui::Selectable("Enemy", m_currentSpawnerData->kind == SpawnKind::Enemy))
@@ -248,19 +287,70 @@ namespace clvr
 				}
 				ImGui::EndCombo();
 			}
-			//if (ImGui::Button("Add Pool Entry")),
+			if (ImGui::Button("Add Pool Entry"))
+			{
+				// Add a new pool entry based on the kind of spawner
+				// in a popup, show a list of enemies or collectibles to choose from
+				m_addPoolEntryPopup = true;
+			}
+
+			ModalPopup("Add Pool Entry", m_addPoolEntryPopup, ImGuiHelpers::POPUP_WINDOW_SIZE, [&] {
+				if (m_currentSpawnerData->kind == SpawnKind::Enemy)
+				{
+					// Pick an enemy from the entity database to add to the pool
+					const auto& enemies = m_entityDb->AllEnemies();
+					for (const auto& enemy : enemies)
+					{
+						if (ImGui::Selectable(enemy.name.c_str()))
+						{
+							m_currentSpawnerData->pool.push_back(SpawnEntry{ enemy.name, 1.0f });
+							m_currentSpawnerDataDirty = true;
+							m_addPoolEntryPopup = false;
+							ImGui::CloseCurrentPopup();
+						}
+					}
+				}
+				else if (m_currentSpawnerData->kind == SpawnKind::Collectible)
+				{
+					const auto& collectibles = m_entityDb->AllCollectibles();
+					for (const auto& collectible : collectibles)
+					{
+						if (ImGui::Selectable(collectible.name.c_str()))
+						{
+							m_currentSpawnerData->pool.push_back(SpawnEntry{ collectible.name, 1.0f });
+							m_currentSpawnerDataDirty = true;
+							m_addPoolEntryPopup = false;
+							ImGui::CloseCurrentPopup();
+						}
+					}
+				}
+			});
+			// list the pool entries with their weights, allow editing weights and removing entries
+			for (size_t i = 0; i < m_currentSpawnerData->pool.size(); ++i)
+			{
+				auto& entry = m_currentSpawnerData->pool[i];
+				ImGui::PushID(static_cast<int>(i));
+				ImGui::Text("%s", entry.prefab.c_str());
+				ImGui::SameLine();
+				if (ImGui::DragFloat("Weight", &entry.weight, 0.1f, 0.0f, 100.0f, "%.1f"))
+				{
+					m_currentSpawnerDataDirty = true;
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Remove"))
+				{
+					m_currentSpawnerData->pool.erase(m_currentSpawnerData->pool.begin() + i);
+					m_currentSpawnerDataDirty = true;
+					--i; // adjust index since we removed an entry
+				}
+				ImGui::PopID();
+			}
 		}
 		else
 		{
 			ImGui::Text("Select a spawner to edit its details.");
 		}
 		ImGui::EndChild();
-
-		if (m_currentSpawnerDataDirty)
-		{
-			SaveSpawnerDb();
-			m_currentSpawnerDataDirty = false;
-		}
 	}
 
 	void SpawnerSystem::EntityPanel()
