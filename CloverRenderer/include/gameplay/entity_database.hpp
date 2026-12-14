@@ -22,9 +22,13 @@ namespace clvr
 		int FindEnemyId(const std::string& name) const;
 		int FindCollectibleId(const std::string& name) const;
 		const EnemyDef* GetEnemy(int id) const;
+		const EnemyDef* GetEnemy(const std::string& name) const;
 		const CollectibleDef* GetCollectible(int id) const;
+		const CollectibleDef* GetCollectible(const std::string& name) const;
 		EnemyDef* GetMutableEnemy(int id);
+		EnemyDef* GetMutableEnemy(const std::string& name);
 		CollectibleDef* GetMutableCollectible(int id);
+		CollectibleDef* GetMutableCollectible(const std::string& name);
 		const std::vector<EnemyDef> AllEnemies() const { return m_enemyDefs; }
 		const std::vector<CollectibleDef> AllCollectibles() const { return m_collectibleDefs; }
 

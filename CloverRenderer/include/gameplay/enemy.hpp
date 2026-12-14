@@ -17,4 +17,10 @@ namespace clvr
 		std::string ai = "";                    // e.g. "chaser", "shooter"
 	};
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(EnemyDef, name, texture, colliderHalfExtents, health, speed, ai)
+
+	struct EnemyComponent
+	{
+		EnemyComponent() = default;
+		EnemyDef enemyDef;
+	};
 }

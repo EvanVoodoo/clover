@@ -88,6 +88,14 @@ namespace clvr
 		}
 		return nullptr;
     }
+    const EnemyDef* EntityDatabase::GetEnemy(const std::string& name) const
+    {
+        int id = FindEnemyId(name);
+        if (id != -1) {
+            return GetEnemy(id);
+        }
+		return nullptr;
+    }
     const CollectibleDef* EntityDatabase::GetCollectible(int id) const
     {
         bool validId = (id >= 0 && id < static_cast<int>(m_collectibleDefs.size()));
@@ -95,6 +103,14 @@ namespace clvr
             return &m_collectibleDefs[id];
         }
         return nullptr;
+    }
+    const CollectibleDef* EntityDatabase::GetCollectible(const std::string& name) const
+    {
+		int id = FindCollectibleId(name);
+		if (id != -1) {
+			return GetCollectible(id);
+		}
+		return nullptr;
     }
     EnemyDef* EntityDatabase::GetMutableEnemy(int id)
     {
@@ -104,11 +120,27 @@ namespace clvr
         }
         return nullptr;
     }
+    EnemyDef* EntityDatabase::GetMutableEnemy(const std::string& name)
+    {
+        int id = FindEnemyId(name);
+        if (id != -1) {
+            return GetMutableEnemy(id);
+        }
+        return nullptr;
+    }
     CollectibleDef* EntityDatabase::GetMutableCollectible(int id)
     {
         bool validId = (id >= 0 && id < static_cast<int>(m_collectibleDefs.size()));
         if (validId) {
             return &m_collectibleDefs[id];
+        }
+        return nullptr;
+    }
+    CollectibleDef* EntityDatabase::GetMutableCollectible(const std::string& name)
+    {
+        int id = FindCollectibleId(name);
+        if (id != -1) {
+            return GetMutableCollectible(id);
         }
         return nullptr;
     }

@@ -5,6 +5,9 @@
 #include <iostream>
 #include <core/imgui_helpers.hpp>
 #include <algorithm>
+#include <gameplay/health.hpp>
+#include <physics/world_helpers.hpp>
+#include <physics/collision_filters.hpp>
 
 namespace clvr
 {
@@ -579,7 +582,14 @@ namespace clvr
 		t.position = position;
 		t.name = "Enemy_" + entry.prefab;
 
-		// sprite, RigidBody, BoxCollider, health, AI... built from entry.prefab
+		HealthComponent& damage = ecs.CreateComponent<HealthComponent>(e);
+		EnemyComponent& enemy = ecs.CreateComponent<EnemyComponent>(e);
+		const EnemyDef* def = Engine.GetECS()->GetSystem<SpawnerSystem>().GetEntityDb()->GetEnemy(entry.prefab);
+		enemy.enemyDef = *def;
+
+		CreateBoxCollider(ecs.GetSystem<World>(), e, def->colliderHalfExtents.x, def->colliderHalfExtents.y, CollisionFilters::CC::Enemy);
+
+		// sprite, AI... built from entry.prefab
 		return e;
 	}
 	Entity SpawnCollectible(const SpawnEntry& entry, DirectX::XMFLOAT2 position)
