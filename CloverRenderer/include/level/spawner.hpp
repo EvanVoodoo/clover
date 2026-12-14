@@ -13,7 +13,12 @@
 
 namespace clvr
 {
-	struct SpawnerComponent { int dataId; bool spawned = false; };
+	struct SpawnerComponent { 
+		void Inspect();
+		SpawnKind kind;
+		int dataId; 
+		bool spawned = false; 
+	};
 
 	using SpawnFn = std::function<Entity(const SpawnEntry&, DirectX::XMFLOAT2)>;
 	class SpawnerSystem : public System, public EditorWindow

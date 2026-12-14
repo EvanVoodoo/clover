@@ -34,56 +34,43 @@
     },
     {
       "kind": "enemy",
-      "name": "EnemySpawner",
+      "name": "EnemySpawne_copy",
       "pool": [
         {
           "prefab": "Enemy",
           "weight": 1.0
-        }
-      ]
-    },
-    {
-      "kind": "enemy",
-      "name": "EnemySpawnr\u00003",
-      "pool": []
-    },
-    {
-      "kind": "enemy",
-      "name": "EnemySpawnerttyy",
-      "pool": [
+        },
         {
           "prefab": "Enemy_1",
           "weight": 1.0
         },
         {
-          "prefab": "Enemy_copy",
-          "weight": 79.69999694824219
+          "prefab": "Enem2\u0000\u0000",
+          "weight": 1.0
         }
       ]
     },
     {
       "kind": "enemy",
-      "name": "New Spawner_5",
-      "pool": []
+      "name": "EnemySpawne_copy_1",
+      "pool": [
+        {
+          "prefab": "Enemy",
+          "weight": 1.0
+        },
+        {
+          "prefab": "Enemy_1",
+          "weight": 1.0
+        },
+        {
+          "prefab": "Enem2\u0000\u0000",
+          "weight": 1.0
+        }
+      ]
     },
     {
       "kind": "enemy",
-      "name": "New Spawner_6",
-      "pool": []
-    },
-    {
-      "kind": "enemy",
-      "name": "New Spawner_7",
-      "pool": []
-    },
-    {
-      "kind": "enemy",
-      "name": "New Spawner_8",
-      "pool": []
-    },
-    {
-      "kind": "enemy",
-      "name": "EnemySpawne_copy",
+      "name": "EnemySpawne_copy_2",
       "pool": [
         {
           "prefab": "Enemy",

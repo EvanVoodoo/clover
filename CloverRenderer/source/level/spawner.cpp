@@ -79,6 +79,8 @@ namespace clvr
 
 		for (auto [e, spawner, transform] : registry.view<SpawnerComponent, Transform>().each())
 		{
+			if (transform.parent != roomEntity)
+				continue; // only spawn for spawners that are children of the room entity
 			const SpawnerData* data = m_spawnerDb->Get(spawner.dataId);
 			if (!data) continue;
 			if (data->kind == SpawnKind::Collectible && spawner.spawned) continue;
@@ -611,5 +613,14 @@ namespace clvr
 			}
 		}
 		throw std::runtime_error("No entry found in the pool");
+	}
+	void SpawnerComponent::Inspect()
+	{
+		if (ImGui::CollapsingHeader("Spawner Component", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			ImGui::Text("Kind: %s", kind == SpawnKind::Enemy ? "Enemy" : "Collectible");
+			ImGui::Text("Data ID: %d", dataId);
+			ImGui::Text("Spawned: %s", spawned ? "Yes" : "No");
+		}
 	}
 }

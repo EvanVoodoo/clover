@@ -328,7 +328,7 @@
         "destructible": false,
         "kind": 1,
         "name": "Tile 21",
-        "spawnerId": 1,
+        "spawnerId": 2,
         "spawnerName": "EnemySpawner\u0000",
         "spriteCol": -1,
         "spriteRow": -1,

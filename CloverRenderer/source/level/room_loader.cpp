@@ -447,8 +447,7 @@ namespace clvr {
 				if (!def || def->kind != TileKind::Spawner)
 					continue;
 				const XMFLOAT2 localPos{ (x - halfW - 0.5f) * tileSize, (halfH - y + 0.5f) * tileSize };
-				int spawnerId = spawnerSystem.GetSpawnerDb()->FindId(def->spawnerName);
-				if (PlaceSpawner(root, localPos, spawnerId))
+				if (PlaceSpawner(root, localPos, def->spawnerId))
 				{
 					// Spawning successful
 				}

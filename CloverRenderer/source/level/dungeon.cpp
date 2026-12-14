@@ -11,6 +11,7 @@
 #include <physics/physics_components.hpp>
 #include <physics/world.hpp>
 #include <physics/world_helpers.hpp>
+#include <level/spawner.hpp>
 
 namespace clvr
 {
@@ -606,6 +607,10 @@ namespace clvr
 		{
 			return;
 		}
+
+		SpawnerSystem& spawnerSystem = ecs->GetSystem<SpawnerSystem>();
+		spawnerSystem.SpawnForRoom(m_currentRoomEntity, {0, 0});
+
 		m_currentRoom = nextCell;
 		m_roomTimer = 0.f;
 		m_runtimeStates.At(m_currentRoom.x, m_currentRoom.y).isDirty = false;
