@@ -19,9 +19,21 @@
         60.20000076293945,
         54.20000076293945
       ],
+      "colliderRadius": 128.0,
+      "colliderShape": "circle",
       "health": 3.0,
       "name": "Enemy",
       "speed": 2.0,
+      "spriteColor": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "spriteSize": [
+        256.0,
+        256.0
+      ],
       "texture": ""
     },
     {
@@ -30,9 +42,21 @@
         51.20000076293945,
         51.20000076293945
       ],
+      "colliderRadius": 128.0,
+      "colliderShape": "box",
       "health": 3.0,
       "name": "Enemy_1",
       "speed": 2.0,
+      "spriteColor": [
+        0.0,
+        0.31355953216552734,
+        1.0,
+        1.0
+      ],
+      "spriteSize": [
+        256.0,
+        256.0
+      ],
       "texture": ""
     },
     {
@@ -41,9 +65,21 @@
         51.20000076293945,
         51.20000076293945
       ],
+      "colliderRadius": 128.0,
+      "colliderShape": "box",
       "health": 3.0,
       "name": "Enem2\u0000\u0000",
       "speed": 2.0,
+      "spriteColor": [
+        0.22033894062042236,
+        1.0,
+        0.0,
+        1.0
+      ],
+      "spriteSize": [
+        256.0,
+        256.0
+      ],
       "texture": ""
     },
     {
@@ -52,9 +88,21 @@
         60.20000076293945,
         51.20000076293945
       ],
+      "colliderRadius": 128.0,
+      "colliderShape": "box",
       "health": 3.0,
       "name": "Enemy_copy",
       "speed": 2.0,
+      "spriteColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "spriteSize": [
+        256.0,
+        256.0
+      ],
       "texture": ""
     },
     {
@@ -63,9 +111,21 @@
         51.20000076293945,
         51.20000076293945
       ],
+      "colliderRadius": 128.0,
+      "colliderShape": "box",
       "health": 3.0,
       "name": "Enemy_2",
       "speed": 2.0,
+      "spriteColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "spriteSize": [
+        256.0,
+        256.0
+      ],
       "texture": ""
     }
   ]

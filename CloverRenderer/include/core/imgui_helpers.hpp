@@ -131,6 +131,24 @@ namespace clvr {
         return result;
     }
 
+    template <typename InsertFn>
+    inline void ToggleableWrapper(const bool enabled, InsertFn&& insertFn)
+    {
+        if (!enabled)
+        {
+            ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
+            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * 0.5f);
+        }
+
+        insertFn();
+
+        if (!enabled)
+        {
+            ImGui::PopStyleVar();
+            ImGui::PopItemFlag();
+        }
+    }
+
 	// Creates a disabled button that is visually distinct from a normal button.
     template <typename OnClickFn>
 	inline void ToggleableButton(const char* label, const bool enabled, OnClickFn&& onClick, const ImVec2& size = ImVec2(0, 0))

@@ -8,6 +8,7 @@
 #include <gameplay/health.hpp>
 #include <physics/world_helpers.hpp>
 #include <physics/collision_filters.hpp>
+#include <rendering/renderer.hpp>
 
 namespace clvr
 {
@@ -459,7 +460,37 @@ namespace clvr
 			m_currentEnemyDefDirty |= ImGui::InputText("Name", &m_currentEnemyDef->name[0], m_currentEnemyDef->name.length() + 1);
 			m_currentEnemyDefDirty |= ImGui::DragFloat("Health", &m_currentEnemyDef->health, 0.1f, 0.0f, 10000.0f, "%.1f");
 			m_currentEnemyDefDirty |= ImGui::DragFloat("Speed", &m_currentEnemyDef->speed, 0.1f, 0.0f, 100.0f, "%.1f");
-			m_currentEnemyDefDirty |= ImGui::DragFloat2("Collider Extents", &(m_currentEnemyDef->colliderHalfExtents.x), 0.1f, 0.0f, 100.0f, "%.1f");
+			
+			if (ImGui::BeginCombo("Collider Shape", m_currentEnemyDef->colliderShape == ColliderShape::Box ? "Box" : "Circle"))
+			{
+				if (ImGui::Selectable("Box", m_currentEnemyDef->colliderShape == ColliderShape::Box))
+				{
+					m_currentEnemyDef->colliderShape = ColliderShape::Box;
+					m_currentCollectibleDefDirty = true;
+				}
+				if (ImGui::Selectable("Circle", m_currentEnemyDef->colliderShape == ColliderShape::Circle))
+				{
+					m_currentEnemyDef->colliderShape = ColliderShape::Circle;
+					m_currentCollectibleDefDirty = true;
+				}
+				ImGui::EndCombo();
+			}
+
+			ToggleableWrapper(m_currentEnemyDef->colliderShape == ColliderShape::Box, [&]()
+				{
+					m_currentEnemyDefDirty |= ImGui::DragFloat2("Collider Half Extents", &(m_currentEnemyDef->colliderHalfExtents.x), 0.1f, 0.0f, 100.0f, "%.1f");
+				}
+			);
+
+			ToggleableWrapper(m_currentEnemyDef->colliderShape == ColliderShape::Circle, [&]()
+				{
+					m_currentEnemyDefDirty |= ImGui::DragFloat("Collider Radius", &(m_currentEnemyDef->colliderRadius), 0.1f, 0.0f, 100.0f, "%.1f");
+				}
+			);
+
+			m_currentEnemyDefDirty |= ImGui::DragFloat2("Sprite Size", &(m_currentEnemyDef->spriteSize.x), 0.1f, 0.0f, 1000.0f);
+			m_currentEnemyDefDirty |= ImGui::ColorEdit4("Sprite Color", &(m_currentEnemyDef->spriteColor.x));
+			
 			// enemy AI type selection, texture selection, etc. can be added here
 		}
 		else
@@ -522,8 +553,8 @@ namespace clvr
 				{
 					m_currentCollectibleDef = m_entityDb->GetMutableCollectible(newId);
 				}
-			});
-
+			}
+		);
 
 		const auto result = MultiSelectList(
 			static_cast<int>(collectibles.size()),
@@ -575,19 +606,35 @@ namespace clvr
 
 	Entity SpawnEnemy(const SpawnEntry& entry, DirectX::XMFLOAT2 position)
 	{
+		using Dir = ResourceManager::Directory;
+
 		auto& ecs = Engine.GetECSRef();
 		Entity e = ecs.CreateEntity();
+
+		const EnemyDef* def = Engine.GetECS()->GetSystem<SpawnerSystem>().GetEntityDb()->GetEnemy(entry.prefab);
+
+		HealthComponent& damage = ecs.CreateComponent<HealthComponent>(e);
+		EnemyComponent& enemy = ecs.CreateComponent<EnemyComponent>(e);
+		enemy.enemyDef = *def;
 
 		auto& t = ecs.CreateComponent<Transform>(e);
 		t.position = position;
 		t.name = "Enemy_" + entry.prefab;
 
-		HealthComponent& damage = ecs.CreateComponent<HealthComponent>(e);
-		EnemyComponent& enemy = ecs.CreateComponent<EnemyComponent>(e);
-		const EnemyDef* def = Engine.GetECS()->GetSystem<SpawnerSystem>().GetEntityDb()->GetEnemy(entry.prefab);
-		enemy.enemyDef = *def;
+		Renderer& renderer = ecs.GetSystem<Renderer>();
+		Sprite s = Sprite("textures/white.jpg");
+		s.position = t.GetWorldPosition();
+		s.size = def->spriteSize;
+		s.color = def->spriteColor;
+		s.uvRect = renderer.GetAtlasRegion(Dir::SharedAssets, s.textureName).uvRect;
+		s.layer = renderer.FindOrCreateSpriteLayer(0);
+		s.isOccluder = false;
+		ecs.CreateComponent<SpriteComponent>(e, s);
 
-		CreateBoxCollider(ecs.GetSystem<World>(), e, def->colliderHalfExtents.x, def->colliderHalfExtents.y, CollisionFilters::CC::Enemy);
+		if (def->colliderShape == ColliderShape::Box)
+			CreateBoxCollider(ecs.GetSystem<World>(), e, def->colliderHalfExtents.x, def->colliderHalfExtents.y, CollisionFilters::CC::Enemy);
+		else if (def->colliderShape == ColliderShape::Circle)
+			CreateCircleCollider(ecs.GetSystem<World>(), e, def->colliderRadius, CollisionFilters::CC::Enemy);
 
 		// sprite, AI... built from entry.prefab
 		return e;
