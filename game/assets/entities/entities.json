@@ -19,7 +19,7 @@
         60.20000076293945,
         54.20000076293945
       ],
-      "colliderRadius": 128.0,
+      "colliderRadius": 36.0,
       "colliderShape": "circle",
       "health": 3.0,
       "name": "Enemy",
@@ -31,16 +31,16 @@
         1.0
       ],
       "spriteSize": [
-        256.0,
-        256.0
+        96.0,
+        96.0
       ],
       "texture": ""
     },
     {
       "ai": "",
       "colliderHalfExtents": [
-        51.20000076293945,
-        51.20000076293945
+        40.0,
+        40.0
       ],
       "colliderRadius": 128.0,
       "colliderShape": "box",
@@ -54,16 +54,16 @@
         1.0
       ],
       "spriteSize": [
-        256.0,
-        256.0
+        96.0,
+        96.0
       ],
       "texture": ""
     },
     {
       "ai": "",
       "colliderHalfExtents": [
-        51.20000076293945,
-        51.20000076293945
+        40.0,
+        40.0
       ],
       "colliderRadius": 128.0,
       "colliderShape": "box",
@@ -77,16 +77,16 @@
         1.0
       ],
       "spriteSize": [
-        256.0,
-        256.0
+        96.0,
+        96.0
       ],
       "texture": ""
     },
     {
       "ai": "",
       "colliderHalfExtents": [
-        60.20000076293945,
-        51.20000076293945
+        40.0,
+        40.0
       ],
       "colliderRadius": 128.0,
       "colliderShape": "box",
@@ -100,16 +100,16 @@
         1.0
       ],
       "spriteSize": [
-        256.0,
-        256.0
+        96.0,
+        96.0
       ],
       "texture": ""
     },
     {
       "ai": "",
       "colliderHalfExtents": [
-        51.20000076293945,
-        51.20000076293945
+        40.0,
+        40.0
       ],
       "colliderRadius": 128.0,
       "colliderShape": "box",
@@ -123,8 +123,8 @@
         1.0
       ],
       "spriteSize": [
-        256.0,
-        256.0
+        96.0,
+        96.0
       ],
       "texture": ""
     }

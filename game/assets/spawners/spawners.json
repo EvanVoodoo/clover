@@ -85,6 +85,24 @@
           "weight": 1.0
         }
       ]
+    },
+    {
+      "kind": "enemy",
+      "name": "EnemySpawne_copy_3",
+      "pool": [
+        {
+          "prefab": "Enemy",
+          "weight": 1.0
+        },
+        {
+          "prefab": "Enemy_1",
+          "weight": 1.0
+        },
+        {
+          "prefab": "Enem2\u0000\u0000",
+          "weight": 1.0
+        }
+      ]
     }
   ]
 }

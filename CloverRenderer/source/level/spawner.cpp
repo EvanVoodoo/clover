@@ -488,6 +488,8 @@ namespace clvr
 				}
 			);
 
+			// TODO: Implement sprite picker
+
 			m_currentEnemyDefDirty |= ImGui::DragFloat2("Sprite Size", &(m_currentEnemyDef->spriteSize.x), 0.1f, 0.0f, 1000.0f);
 			m_currentEnemyDefDirty |= ImGui::ColorEdit4("Sprite Color", &(m_currentEnemyDef->spriteColor.x));
 			
@@ -621,8 +623,9 @@ namespace clvr
 		t.position = position;
 		t.name = "Enemy_" + entry.prefab;
 
+		// TODO: Implement sprite picker and load the sprite from the entity database instead of using a placeholder
 		Renderer& renderer = ecs.GetSystem<Renderer>();
-		Sprite s = Sprite("textures/white.jpg");
+		Sprite s = Sprite("textures/white.jpg"); // def.texture
 		s.position = t.GetWorldPosition();
 		s.size = def->spriteSize;
 		s.color = def->spriteColor;
@@ -636,7 +639,7 @@ namespace clvr
 		else if (def->colliderShape == ColliderShape::Circle)
 			CreateCircleCollider(ecs.GetSystem<World>(), e, def->colliderRadius, CollisionFilters::CC::Enemy);
 
-		// sprite, AI... built from entry.prefab
+		// AI... built from entry.prefab
 		return e;
 	}
 	Entity SpawnCollectible(const SpawnEntry& entry, DirectX::XMFLOAT2 position)

@@ -18,7 +18,7 @@ namespace clvr
 		float health = 3.0f;
 		float speed = 2.0f;
 		std::string ai = "";                    // e.g. "chaser", "shooter"
-		DirectX::XMFLOAT2 spriteSize = { 2 * CLVR_TILE_SIZE, 2 * CLVR_TILE_SIZE };
+		DirectX::XMFLOAT2 spriteSize = { CLVR_TILE_SIZE, CLVR_TILE_SIZE };
 		DirectX::XMFLOAT4 spriteColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 	};
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(EnemyDef, name, texture, colliderShape, colliderHalfExtents, colliderRadius, health, speed, ai, spriteSize, spriteColor)

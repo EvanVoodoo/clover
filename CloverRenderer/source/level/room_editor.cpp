@@ -675,7 +675,9 @@ namespace clvr
 		ImGui::TextUnformatted("Backdrop");
 		BackdropPicker();
 		ImGui::Checkbox("Show backdrop", &m_showBackdrop);
-		
+
+		ImGui::DragInt("Weight", &m_currentRoom.weight, 1.0f, 0, 100);
+
 		ImGui::SeparatorText("Door Settings");
 
 		if (ImGui::CollapsingHeader("Potential Doors", ImGuiTreeNodeFlags_DefaultOpen))
