@@ -635,9 +635,9 @@ namespace clvr
 		ecs.CreateComponent<SpriteComponent>(e, s);
 
 		if (def->colliderShape == ColliderShape::Box)
-			CreateBoxCollider(ecs.GetSystem<World>(), e, def->colliderHalfExtents.x, def->colliderHalfExtents.y, CollisionFilters::CC::Enemy);
+			CreateBoxCollider(ecs.GetSystem<World>(), e, def->colliderHalfExtents.x, def->colliderHalfExtents.y, CollisionFilters::CC::Enemy, b2_dynamicBody);
 		else if (def->colliderShape == ColliderShape::Circle)
-			CreateCircleCollider(ecs.GetSystem<World>(), e, def->colliderRadius, CollisionFilters::CC::Enemy);
+			CreateCircleCollider(ecs.GetSystem<World>(), e, def->colliderRadius, CollisionFilters::CC::Enemy, b2_dynamicBody);
 
 		// AI... built from entry.prefab
 		return e;

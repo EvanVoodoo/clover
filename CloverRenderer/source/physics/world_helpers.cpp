@@ -7,7 +7,7 @@
 
 namespace clvr
 {
-	BoxCollider& CreateBoxCollider(World& world, Entity entity, float x, float y, CollisionFilters::CC category)
+	BoxCollider& CreateBoxCollider(World& world, Entity entity, float x, float y, CollisionFilters::CC category, b2BodyType bodyType)
 	{
 		auto ecs = Engine.GetECS();
 		auto& reg = ecs->GetRegistry();
@@ -19,15 +19,16 @@ namespace clvr
 
 		if (!rb) {
 			rb = &ecs->CreateComponent<RigidBody>(entity);
-			rb->bodyType = b2_staticBody; // Default to static body
+			rb->bodyType = bodyType;
 		}
 
 		auto& box = ecs->CreateComponent<BoxCollider>(entity);
 		box.halfExtents = b2Vec2(x, y); // Default half extents
 		box.category = category; // Set the collision category
+		box.isSensor = false; // Not a sensor
 
 		PhysicsMaterial material = PhysicsMaterial{};
-		material.density = 0.0f;
+		material.density = 1.0f;
 		material.friction = 0.0f;
 		material.restitution = 0.0f; 
 		material.enableSensorEvents = true;
@@ -41,7 +42,7 @@ namespace clvr
 
 		return box;
 	}
-	CircleCollider& CreateCircleCollider(World& world, Entity entity, float radius, CollisionFilters::CC category)
+	CircleCollider& CreateCircleCollider(World& world, Entity entity, float radius, CollisionFilters::CC category, b2BodyType bodyType)
 	{
 		auto ecs = Engine.GetECS();
 		auto& reg = ecs->GetRegistry();
@@ -53,15 +54,16 @@ namespace clvr
 
 		if (!rb) {
 			rb = &ecs->CreateComponent<RigidBody>(entity);
-			rb->bodyType = b2_staticBody; // Default to static body
+			rb->bodyType = bodyType;
 		}
 
 		auto& circle = ecs->CreateComponent<CircleCollider>(entity);
 		circle.radius = radius; // Default half extents
 		circle.category = category; // Set the collision category
+		circle.isSensor = false; // Not a sensor
 
 		PhysicsMaterial material = PhysicsMaterial{};
-		material.density = 0.0f; 
+		material.density = 1.0f; 
 		material.friction = 0.0f;
 		material.restitution = 0.0f;
 		material.enableSensorEvents = true;
@@ -75,7 +77,7 @@ namespace clvr
 
 		return circle;
 	}
-	SensorComponent& CreateBoxSensor(World& world, Entity entity, float x, float y, CollisionFilters::CC category)
+	SensorComponent& CreateBoxSensor(World& world, Entity entity, float x, float y, CollisionFilters::CC category, b2BodyType bodyType)
 	{
 		auto ecs = Engine.GetECS();
 		auto& reg = ecs->GetRegistry();
@@ -87,7 +89,7 @@ namespace clvr
 
 		if (!rb) {
 			rb = &ecs->CreateComponent<RigidBody>(entity);
-			rb->bodyType = b2_staticBody; // Default to static body
+			rb->bodyType = bodyType;
 		}
 		
 		auto& box = ecs->CreateComponent<BoxCollider>(entity);
@@ -111,7 +113,7 @@ namespace clvr
 		return ecs->CreateComponent<SensorComponent>(entity);
 	}
 
-	SensorComponent& CreateCircleSensor(World& world, Entity entity, float radius, CollisionFilters::CC category)
+	SensorComponent& CreateCircleSensor(World& world, Entity entity, float radius, CollisionFilters::CC category, b2BodyType bodyType)
 	{
 		auto ecs = Engine.GetECS();
 		auto& reg = ecs->GetRegistry();
@@ -123,7 +125,7 @@ namespace clvr
 
 		if (!rb) {
 			rb = &ecs->CreateComponent<RigidBody>(entity);
-			rb->bodyType = b2_staticBody; // Default to static body
+			rb->bodyType = bodyType; // Default to static body
 		}
 
 		auto& circle = ecs->CreateComponent<CircleCollider>(entity);
