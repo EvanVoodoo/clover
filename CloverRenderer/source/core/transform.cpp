@@ -32,11 +32,11 @@ namespace clvr {
         return world;
     }
 
-	void Transform::ForceTransformUpdate()
+	void Transform::TransformUpdate()
 	{
 		auto& reg = Engine.GetECS()->GetRegistry();
 		Entity e = entt::to_entity(reg.storage<Transform>(), *this);
-
+		// TODO & FIX: Breaks when enemy gets updated
 		RigidBody* rb = reg.try_get<RigidBody>(e);
 		if (rb) {
 			if (b2Body_IsValid(rb->bodyId)) {
@@ -46,12 +46,22 @@ namespace clvr {
 				b2Body_SetAwake(rb->bodyId, true);
 			}
 		}
+
+		// Update children
+		for (entt::entity child : children) {
+			if (reg.valid(child)) {
+				Transform* childTransform = reg.try_get<Transform>(child);
+				if (childTransform) {
+					childTransform->TransformUpdate();
+				}
+			}
+		}
 	}
 
 	void Transform::Teleport(XMFLOAT2 pos)
 	{
 		position = pos;
-		ForceTransformUpdate();
+		TransformUpdate();
 	}
 
     void Transform::Inspect()
@@ -77,7 +87,7 @@ namespace clvr {
                 dirty = true;
             }
 
-			ForceTransformUpdate();
+			TransformUpdate();
 
             ImGui::TreePop();
         }

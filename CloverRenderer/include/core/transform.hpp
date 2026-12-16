@@ -56,7 +56,7 @@ namespace clvr
 		XMFLOAT2 GetLocalScale() const { return scale; }
 		float GetLocalRotation() const { return rotation; }
 
-		void ForceTransformUpdate();
+		void TransformUpdate();
 		void Teleport(XMFLOAT2 pos);
 
 		void Inspect();

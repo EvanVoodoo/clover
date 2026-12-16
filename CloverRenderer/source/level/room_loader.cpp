@@ -415,8 +415,6 @@ namespace clvr {
 
 					if (def->kind == TileKind::Spawner)
 					{
-						// TODO: Handle spawner tiles differently
-						// For now, just skip them in the visual layer
 						continue;
 					}
 

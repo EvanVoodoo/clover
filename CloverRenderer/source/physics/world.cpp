@@ -9,6 +9,7 @@
 #include <physics/sensor_component.hpp>
 
 #include "core/timing.hpp"
+#include "core/DirectXMathOps.hpp"
 
 namespace clvr {
 	World::World()
@@ -74,7 +75,32 @@ namespace clvr {
 				if (rb.bodyType == b2BodyType::b2_staticBody)
 					continue;
 
-				if (b2Body_IsValid(body))
+				if (!b2Body_IsValid(body))
+					continue;
+
+				b2Vec2 pos = b2Body_GetPosition(body);
+				float rot = b2Rot_GetAngle(b2Body_GetRotation(body));
+
+				DirectX::XMFLOAT2 worldPos{ Units::ToPixels(pos.x), Units::ToPixels(pos.y) };
+				float worldRot = rot;
+
+				if (t.parent != entt::null)
+				{
+					// If the transform has a parent, we need to multiply the body's world position by the inverse of theparent's world transform to get the correct local position
+					const Transform& p = Engine.GetECS()->GetRegistry().get<Transform>(t.parent);
+					DirectX::XMFLOAT2 d = worldPos - p.GetWorldPosition();
+
+					float c = cosf(-p.GetWorldRotation());
+					float s = sinf(-p.GetWorldRotation());
+					DirectX::XMFLOAT2 rotated{
+						d.x * c - d.y * s,
+						d.x * s + d.y * c
+					};
+
+					t.position = rotated / p.GetWorldScale();
+					t.rotation = worldRot - p.GetWorldRotation();
+				}
+				else
 				{
 					b2Vec2 pos = b2Body_GetPosition(body);
 					t.position.x = Units::ToPixels(pos.x);

@@ -395,6 +395,7 @@
     <ClInclude Include="include\Box2D\types.h" />
     <ClInclude Include="include\core\common.hpp" />
     <ClInclude Include="include\core\components.hpp" />
+    <ClInclude Include="include\core\DirectXMathOps.hpp" />
     <ClInclude Include="include\core\ecs.hpp" />
     <ClInclude Include="include\core\editor_window.hpp" />
     <ClInclude Include="include\core\engine.hpp" />

@@ -626,7 +626,6 @@ namespace clvr
 		// TODO: Implement sprite picker and load the sprite from the entity database instead of using a placeholder
 		Renderer& renderer = ecs.GetSystem<Renderer>();
 		Sprite s = Sprite("textures/white.jpg"); // def.texture
-		s.position = t.GetWorldPosition();
 		s.size = def->spriteSize;
 		s.color = def->spriteColor;
 		s.uvRect = renderer.GetAtlasRegion(Dir::SharedAssets, s.textureName).uvRect;
